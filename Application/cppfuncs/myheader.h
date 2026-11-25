@@ -8,6 +8,7 @@
 #include <omp.h>
 
 #include <algorithm>
+#include <limits>
 
 #include "nlopt-2.4.2-dll64\nlopt.h"
 

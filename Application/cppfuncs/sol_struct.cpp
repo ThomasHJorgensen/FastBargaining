@@ -38,18 +38,16 @@ typedef struct sol_struct
  double* Cm_tot_single_to_single;
  double* lw_single_to_single;
  double* lm_single_to_single;
- double* Vd_couple_to_couple;
  double* Vwd_couple_to_couple;
  double* Vmd_couple_to_couple;
+ double* Cd_tot_couple_to_couple;
+ double* Vd_couple_to_couple;
  double* Cwd_priv_couple_to_couple;
  double* Cmd_priv_couple_to_couple;
  double* Cd_inter_couple_to_couple;
  double* Qd_couple_to_couple;
- double* lwd_couple_to_couple;
- double* lmd_couple_to_couple;
  double* hwd_couple_to_couple;
  double* hmd_couple_to_couple;
- double* Cd_tot_couple_to_couple;
  int* power_idx;
  double* power;
  double* EmargUd_pd;
@@ -134,18 +132,16 @@ double* get_double_p_sol_struct(sol_struct* x, char* name){
  else if( strcmp(name,"Cm_tot_single_to_single") == 0 ){ return x->Cm_tot_single_to_single; }
  else if( strcmp(name,"lw_single_to_single") == 0 ){ return x->lw_single_to_single; }
  else if( strcmp(name,"lm_single_to_single") == 0 ){ return x->lm_single_to_single; }
- else if( strcmp(name,"Vd_couple_to_couple") == 0 ){ return x->Vd_couple_to_couple; }
  else if( strcmp(name,"Vwd_couple_to_couple") == 0 ){ return x->Vwd_couple_to_couple; }
  else if( strcmp(name,"Vmd_couple_to_couple") == 0 ){ return x->Vmd_couple_to_couple; }
+ else if( strcmp(name,"Cd_tot_couple_to_couple") == 0 ){ return x->Cd_tot_couple_to_couple; }
+ else if( strcmp(name,"Vd_couple_to_couple") == 0 ){ return x->Vd_couple_to_couple; }
  else if( strcmp(name,"Cwd_priv_couple_to_couple") == 0 ){ return x->Cwd_priv_couple_to_couple; }
  else if( strcmp(name,"Cmd_priv_couple_to_couple") == 0 ){ return x->Cmd_priv_couple_to_couple; }
  else if( strcmp(name,"Cd_inter_couple_to_couple") == 0 ){ return x->Cd_inter_couple_to_couple; }
  else if( strcmp(name,"Qd_couple_to_couple") == 0 ){ return x->Qd_couple_to_couple; }
- else if( strcmp(name,"lwd_couple_to_couple") == 0 ){ return x->lwd_couple_to_couple; }
- else if( strcmp(name,"lmd_couple_to_couple") == 0 ){ return x->lmd_couple_to_couple; }
  else if( strcmp(name,"hwd_couple_to_couple") == 0 ){ return x->hwd_couple_to_couple; }
  else if( strcmp(name,"hmd_couple_to_couple") == 0 ){ return x->hmd_couple_to_couple; }
- else if( strcmp(name,"Cd_tot_couple_to_couple") == 0 ){ return x->Cd_tot_couple_to_couple; }
  else if( strcmp(name,"power") == 0 ){ return x->power; }
  else if( strcmp(name,"EmargUd_pd") == 0 ){ return x->EmargUd_pd; }
  else if( strcmp(name,"Cd_tot_pd") == 0 ){ return x->Cd_tot_pd; }

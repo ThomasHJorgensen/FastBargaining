@@ -199,13 +199,14 @@ namespace couple {
         double Km = par->grid_Km[iKm];
 
         auto idx_d_A = index::couple_d(t, type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, 0, par);
+        auto idx_d_A_now = index::couple_d_now(type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, 0, par);
 
-        double* Cwd_priv = &sol->Cwd_priv_couple_to_couple[idx_d_A];
-        double* Cmd_priv = &sol->Cmd_priv_couple_to_couple[idx_d_A];
-        double* hwd = &sol->hwd_couple_to_couple[idx_d_A];
-        double* hmd = &sol->hmd_couple_to_couple[idx_d_A];
-        double* Cd_inter = &sol->Cd_inter_couple_to_couple[idx_d_A];
-        double* Qd = &sol->Qd_couple_to_couple[idx_d_A];
+        double* Cwd_priv = &sol->Cwd_priv_couple_to_couple[idx_d_A_now];
+        double* Cmd_priv = &sol->Cmd_priv_couple_to_couple[idx_d_A_now];
+        double* hwd = &sol->hwd_couple_to_couple[idx_d_A_now];
+        double* hmd = &sol->hmd_couple_to_couple[idx_d_A_now];
+        double* Cd_inter = &sol->Cd_inter_couple_to_couple[idx_d_A_now];
+        double* Qd = &sol->Qd_couple_to_couple[idx_d_A_now];
         double* Vwd = &sol->Vwd_couple_to_couple[idx_d_A];
         double* Vmd = &sol->Vmd_couple_to_couple[idx_d_A];
         double* Cd_tot = &sol->Cd_tot_couple_to_couple[idx_d_A];
@@ -393,12 +394,10 @@ namespace couple {
     {
         double Cw_priv = 0.0, Cm_priv = 0.0, hw = 0.0, hm = 0.0, C_inter = 0.0, Q = 0.0, Vw = 0.0, Vm = 0.0;
 
-        auto idx_A_pd      = index::couple_pd(t,     type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, 0, par);
-        auto idx_A_pd_next = index::couple_pd(t + 1, type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, 0, par);
+        auto idx_A_pd = index::couple_pd_now(type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, 0, par);
 
         double* EmargUd_pd = &sol->EmargUd_pd[idx_A_pd];
         double* Cd_tot_pd = &sol->Cd_tot_pd[idx_A_pd];
-        double* Cd_tot_pd_next = &sol->Cd_tot_pd[idx_A_pd_next];
         double* Md_pd = &sol->Md_pd[idx_A_pd];
         double* Vd_couple_to_couple_pd = &sol->Vd_couple_to_couple_pd[idx_A_pd];
 
@@ -450,15 +449,16 @@ namespace couple {
 
         // Apply liquidity constraint and upper envelope while interpolating onto common grid
         auto idx_d_A = index::couple_d(t, type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, 0, par);
+        auto idx_d_A_now = index::couple_d_now(type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, 0, par);
         interpolate_to_exogenous_grid_couple(
             t, type_w, type_m, ilw, ilm, iP, iL, iKw, iKm,
             &sol->Md_pd[idx_A_pd], &sol->Cd_tot_pd[idx_A_pd], &sol->Vd_couple_to_couple_pd[idx_A_pd],
             &sol->EmargUd_pd[idx_A_pd], &sol->Cd_tot_couple_to_couple[idx_d_A],
-            &sol->Cwd_priv_couple_to_couple[idx_d_A], &sol->Cmd_priv_couple_to_couple[idx_d_A],
-            &sol->hwd_couple_to_couple[idx_d_A], &sol->hmd_couple_to_couple[idx_d_A],
-            &sol->Cd_inter_couple_to_couple[idx_d_A], &sol->Qd_couple_to_couple[idx_d_A],
+            &sol->Cwd_priv_couple_to_couple[idx_d_A_now], &sol->Cmd_priv_couple_to_couple[idx_d_A_now],
+            &sol->hwd_couple_to_couple[idx_d_A_now], &sol->hmd_couple_to_couple[idx_d_A_now],
+            &sol->Cd_inter_couple_to_couple[idx_d_A_now], &sol->Qd_couple_to_couple[idx_d_A_now],
             &sol->Vwd_couple_to_couple[idx_d_A], &sol->Vmd_couple_to_couple[idx_d_A],
-            EVw_next, EVm_next, &sol->Vd_couple_to_couple[idx_d_A],
+            EVw_next, EVm_next, &sol->Vd_couple_to_couple[idx_d_A_now],
             sol, par
         );
     }
@@ -519,10 +519,44 @@ namespace couple {
         }
     }
 
+    void reset_choice_specific_couple_to_couple(
+        int type_w, int type_m, int ilw, int ilm, int iP, int iL, int iKw, int iKm,
+        sol_struct* sol, par_struct* par)
+    {
+        // These arrays only store the period currently being solved. Before solving a period, reset them to the
+        // initial values set in setup_sol (DynamicTimeAllocationModel.py), so that every period starts from the
+        // same values as when all periods were stored.
+        const double nan = std::numeric_limits<double>::quiet_NaN();
+        const double minus_inf = -std::numeric_limits<double>::infinity();
+
+        auto idx_d_A_now = index::couple_d_now(type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, 0, par);
+        for (int iA = 0; iA < par->num_A; ++iA) {
+            auto idx = idx_d_A_now + iA;
+            sol->Vd_couple_to_couple[idx] = minus_inf;
+            sol->Cwd_priv_couple_to_couple[idx] = nan;
+            sol->Cmd_priv_couple_to_couple[idx] = nan;
+            sol->Cd_inter_couple_to_couple[idx] = nan;
+            sol->Qd_couple_to_couple[idx] = nan;
+            sol->hwd_couple_to_couple[idx] = nan;
+            sol->hmd_couple_to_couple[idx] = nan;
+        }
+
+        auto idx_A_pd_now = index::couple_pd_now(type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, 0, par);
+        for (int iA_pd = 0; iA_pd < par->num_A_pd; ++iA_pd) {
+            auto idx = idx_A_pd_now + iA_pd;
+            sol->EmargUd_pd[idx] = 0.0;
+            sol->Cd_tot_pd[idx] = 0.0;
+            sol->Md_pd[idx] = 0.0;
+            sol->Vd_couple_to_couple_pd[idx] = 0.0;
+        }
+    }
+
     void solve_choice_specific_couple_to_couple(
         int t, int type_w, int type_m, int iP, int iL, int iKw, int iKm, int ilw, int ilm,
         sol_struct* sol, par_struct* par)
     {
+        reset_choice_specific_couple_to_couple(type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, sol, par);
+
         if (t == (par->T - 1)) {
             solve_couple_to_couple_Agrid_vfi(t, type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, nullptr, nullptr, sol, par);
         } else {

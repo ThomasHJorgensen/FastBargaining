@@ -108,6 +108,9 @@ class model_plotter():
         raise ValueError(f"Value {target_value} not found in dictionary")
     
     def get_variable_index_order(self, variable):
+        # arrays with a leading dimension of length 1 only store the first period (t=0), see setup_sol in DynamicTimeAllocationModel.py
+        if (variable.ndim > 1) and (variable.shape[0] == 1):
+            return ['t'] + [self.get_key_from_value(self.grid_lengths, idx_length) for idx_length in variable.shape[1:]]
         return [self.get_key_from_value(self.grid_lengths, idx_length) for idx_length in variable.shape]
 
 
@@ -121,6 +124,8 @@ class model_plotter():
         
         post_index_slice = [np.nan]*len(variable_index_order)
         for i, idx_id in enumerate(variable_index_order):
+            if (idx_id == 't') and (variable.shape[i] == 1) and (index_slice.get('t', 0) != 0):
+                raise ValueError("Variable only stores the first period, so it can only be plotted for t=0")
             if idx_id == grid_idx_id:
                 post_index_slice[i] = slice(None, None, None) # use entire dimension, because we don't slice on the grid we are plotting over
             elif idx_id in index_slice.keys():

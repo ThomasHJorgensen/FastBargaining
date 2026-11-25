@@ -50,6 +50,14 @@ namespace index {
         return index10(t, type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, iA_pd, par->T, par->num_types, par->num_types, par->num_l, par->num_l, par->num_power, par->num_love, par->num_K, par->num_K, par->num_A_pd);
     }
 
+    // couple arrays that only store the period currently being solved (leading dimension of length 1, see setup_sol in DynamicTimeAllocationModel.py)
+    long long int couple_d_now(long long int type_w, long long int type_m, long long int ilw, long long int ilm, long long int iP, long long int iL, long long int iKw, long long int iKm, long long int iA, par_struct* par){
+        return index10(0, type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, iA, 1, par->num_types, par->num_types, par->num_l, par->num_l, par->num_power, par->num_love, par->num_K, par->num_K, par->num_A);
+    }
+    long long int couple_pd_now(long long int type_w, long long int type_m, long long int ilw, long long int ilm, long long int iP, long long int iL, long long int iKw, long long int iKm, long long int iA_pd, par_struct* par){
+        return index10(0, type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, iA_pd, 1, par->num_types, par->num_types, par->num_l, par->num_l, par->num_power, par->num_love, par->num_K, par->num_K, par->num_A_pd);
+    }
+
     long long int single(long long int t, long long int type, long long int iK, long long int iA, par_struct* par){
         return index4(t, type, iK, iA, par->T, par->num_types, par->num_K, par->num_A);
     }

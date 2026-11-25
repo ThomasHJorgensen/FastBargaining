@@ -412,8 +412,12 @@ class HouseholdModelClass(EconModelClass):
         # couples
         shape_couple = (par.T, par.num_types, par.num_types, par.num_power, par.num_love, par.num_K, par.num_K, par.num_A)
         shape_couple_d = (par.T, par.num_types, par.num_types, par.num_l, par.num_l, par.num_power, par.num_love, par.num_K, par.num_K, par.num_A)
-        shape_couple_egm = (par.T, par.num_types, par.num_types, par.num_l, par.num_l, par.num_power,par.num_love, par.num_K, par.num_K,par.num_A_pd)
- 
+
+        # couple arrays that are only used while solving the current period are stored for one period only (leading dimension of length 1).
+        # The C++ code resets them in every period, so after solving they hold the solution in the first period (t=0).
+        shape_couple_d_now = (1, *shape_couple_d[1:])
+        shape_couple_egm_now = (1, par.num_types, par.num_types, par.num_l, par.num_l, par.num_power,par.num_love, par.num_K, par.num_K,par.num_A_pd)
+
         # precomputations
         shape_pre_single = (par.num_l, par.num_Ctot)
         shape_pre_couple = (par.num_l, par.num_l, par.num_power, par.num_Ctot)
@@ -478,29 +482,34 @@ class HouseholdModelClass(EconModelClass):
             alloc(name, shape_single, value=np.nan)
 
         # --- couple to couple ---
+        # all periods (used in the simulation and the accuracy measures)
         for name in (
-            "Vd_couple_to_couple",
-        ):
-            alloc(name, shape_couple_d, value=-np.inf)
-        for name in (
-            "Vwd_couple_to_couple", "Vmd_couple_to_couple", 
-            "Cwd_priv_couple_to_couple", "Cmd_priv_couple_to_couple",
-            "Cd_inter_couple_to_couple", "Qd_couple_to_couple",
-            "lwd_couple_to_couple", "lmd_couple_to_couple",
-            "hwd_couple_to_couple", "hmd_couple_to_couple",
+            "Vwd_couple_to_couple", "Vmd_couple_to_couple",
             "Cd_tot_couple_to_couple",
         ):
             alloc(name, shape_couple_d, value=np.nan)
+
+        # current period only (initial values must match couple::reset_choice_specific_couple_to_couple in couple.cpp)
+        for name in (
+            "Vd_couple_to_couple",
+        ):
+            alloc(name, shape_couple_d_now, value=-np.inf)
+        for name in (
+            "Cwd_priv_couple_to_couple", "Cmd_priv_couple_to_couple",
+            "Cd_inter_couple_to_couple", "Qd_couple_to_couple",
+            "hwd_couple_to_couple", "hmd_couple_to_couple",
+        ):
+            alloc(name, shape_couple_d_now, value=np.nan)
 
         # state-level power objects (must be shape_couple)
         alloc("power_idx", shape_couple, dtype=np.int32, value=0)
         alloc("power", shape_couple, value=np.nan)
 
-        # --- couple to couple (EGM post-decision) ---
+        # --- couple to couple (EGM post-decision, current period only) ---
         for name in (
             "EmargUd_pd", "Cd_tot_pd", "Md_pd", "Vd_couple_to_couple_pd"
         ):
-            alloc(name, shape_couple_egm, value=0.0)
+            alloc(name, shape_couple_egm_now, value=0.0)
 
         # --- single to couple ---
         for name in (
@@ -904,21 +913,17 @@ class HouseholdModelClass(EconModelClass):
             pickle.dump(par_dict, f)
             
             
-    def measure_accuracy(self,true_model):
+    def accuracy_policy(self):
+        """ policy functions on the accuracy grids, used by measure_accuracy.
+        The result only depends on the solution, so for the true model it can be computed once and the model deleted afterwards. """
         par = self.par
         sol = self.sol
-
-        for name in ('grid_power_acc', 'grid_love_acc', 'grid_Kw_acc', 'grid_Km_acc', 'grid_A_acc'):
-            assert np.array_equal(getattr(par, name), getattr(true_model.par, name)), f'{name} differs between models'
         num = par.num_acc
-
-        assert par.T == true_model.par.T, 'T differs between models'
 
         # shapes for allocation
         shape = (par.T, par.num_types, par.num_types, num, num, num, num, num)
         shape_d = (par.T, par.num_types, par.num_types, par.num_l, par.num_l, num, num, num, num, num)
 
-        # local model
         lw = np.empty(shape, dtype=np.float64)
         lm = np.empty(shape, dtype=np.float64)
         power = np.empty(shape, dtype=np.float64)
@@ -926,13 +931,27 @@ class HouseholdModelClass(EconModelClass):
         C = np.empty(shape_d, dtype=np.float64)
         self.cpp.accuracy_measures(lw, lm, power, power_diff, C, par, sol)
 
+        acc = {'lw': lw, 'lm': lm, 'power_diff': power_diff, 'C': C, 'T': par.T}
+        for name in ('grid_power_acc', 'grid_love_acc', 'grid_Kw_acc', 'grid_Km_acc', 'grid_A_acc'):
+            acc[name] = getattr(par, name).copy()
+
+        return acc
+
+    def measure_accuracy(self,true_acc):
+        """ accuracy relative to the true model. true_acc is the output of accuracy_policy() for the true model """
+        par = self.par
+
+        for name in ('grid_power_acc', 'grid_love_acc', 'grid_Kw_acc', 'grid_Km_acc', 'grid_A_acc'):
+            assert np.array_equal(getattr(par, name), true_acc[name]), f'{name} differs between models'
+
+        assert par.T == true_acc['T'], 'T differs between models'
+
+        # local model
+        acc = self.accuracy_policy()
+        lw, lm, power_diff, C = acc['lw'], acc['lm'], acc['power_diff'], acc['C']
+
         # true model
-        lw_true = np.empty(shape, dtype=np.float64)
-        lm_true = np.empty(shape, dtype=np.float64)
-        power_true = np.empty(shape, dtype=np.float64)
-        power_diff_true = np.empty(shape, dtype=np.float64)
-        C_true = np.empty(shape_d, dtype=np.float64)
-        true_model.cpp.accuracy_measures(lw_true, lm_true, power_true, power_diff_true, C_true, true_model.par, true_model.sol)
+        lw_true, lm_true, power_diff_true, C_true = true_acc['lw'], true_acc['lm'], true_acc['power_diff'], true_acc['C']
 
         # deviations
         l_ERROR = (np.sum(lw != lw_true) + np.sum(lm != lm_true)) / (2.0 * lw.size) # average of lw and lm deviations
@@ -951,12 +970,17 @@ class HouseholdModelClass(EconModelClass):
         return l_ERROR, divorce_ERROR, power_ERROR, C_MAD
 
       
-    def wealth_compensation(self,true_model):
-        # search for level of initial wealth that makes mean lifetime utility similar with true model
+    def lifetime_utility_and_income(self):
+        """ mean lifetime utility and expected after-tax income in the current simulation (the true model's values are used by wealth_compensation) """
         sim = self.sim
+        mean_lifetime_util = sim.mean_lifetime_util[0]
+        expected_income = (sim.after_tax_inc_w.mean() + sim.after_tax_inc_m.mean()) / 2.0
+        return mean_lifetime_util, expected_income
 
-        mean_lifetime_util_true = true_model.sim.mean_lifetime_util[0]
-        expected_income = (true_model.sim.after_tax_inc_w.mean() + true_model.sim.after_tax_inc_m.mean()) / 2.0
+    def wealth_compensation(self,mean_lifetime_util_true,expected_income):
+        # search for level of initial wealth that makes mean lifetime utility similar with true model
+        # (mean_lifetime_util_true and expected_income are from lifetime_utility_and_income() of the simulated true model)
+        sim = self.sim
 
         def signed_diff(percent_expected_income_compensation):
             init_A_orig = sim.init_A.copy()
