@@ -10,7 +10,7 @@ The code in this package solves, simulates and calibrates the dynamic household 
 
 A single master notebook, `run_all.ipynb`, runs six notebooks in sequence. Together they generate all figures and tables in the paper and the Supplemental Material that come from computations: Figures 1–4, Tables 2–4 and 6–8, and Figure S1. Tables 1, 5 and S1 list parameter values that are inputs to the code, and Figure S2 is a stylized drawing made directly in LaTeX.
 
-The full run took about 33 hours on a 104-core server with 1.5 TB of RAM. The four notebooks for the application model need between 300 GB and 2 TB of memory (RAM plus page file), so they cannot be run on a desktop computer. The two notebooks for the illustrative model (Figure 1 and Tables 2–3) and for Figure S1 run on an ordinary computer. See [Computational requirements](#computational-requirements).
+The full run took about 28 hours on a 104-core server with 1.5 TB of RAM. The four notebooks for the application model need 630 GB of memory, so they cannot be run on a desktop computer. The two notebooks for the illustrative model (Figure 1 and Tables 2–3) and for Figure S1 run on an ordinary computer. See [Computational requirements](#computational-requirements).
 
 ## Data Availability and Provenance Statements
 
@@ -127,34 +127,34 @@ Approximate storage space needed:
 
 - [x] Not feasible to run on a desktop machine, as described below.
 
-The run time refers to the server described below. The storage is dominated by the page file. The package itself takes about 30 MB and the Python environment about 0.5 GB. However, `03. Timings` needs about 2 TB of memory, so on a machine with 1.5 TB of RAM, Windows needs a page file of about 400 GB on disk, and more on a machine with less RAM (see below). An automatically managed page file grows to at most one eighth of the size of its drive, so on a smaller drive the page file size must be set by hand.
+The run time refers to the server described below. The package itself takes about 30 MB and the Python environment about 0.5 GB. The binding requirement is memory, not storage: `03. Timings` needs about 630 GB of memory (see below), which is why "&gt; 250 GB" is checked above.
 
 #### Details
 
 The code was last run on a Dell PowerEdge R760 server with two Intel Xeon Platinum 8470 processors (2.0 GHz, 104 cores in total), 1.5 TB of RAM and Windows Server 2022 Datacenter. The C++ code runs in parallel with 64 OpenMP threads.
 
-The solution arrays of the application model are large. One baseline model takes about 300 GB of memory, and the dense "true" model in `03. Timings` takes about 1.7 TB. On the authors' server, the part of the memory use above the 1.5 TB of physical RAM was covered by Windows' automatically managed page file. The memory use below is approximate and computed from the sizes of the allocated arrays.
+The solution arrays of the application model are large. One baseline model takes about 87 GB of memory, and the dense "true" model in `03. Timings` takes about 610 GB. The memory use below is approximate and computed from the sizes of the allocated arrays.
 
 | Notebook (in the order run by `run_all.ipynb`) | Wall-clock time, last run | Approx. peak memory |
 | --- | --- | --- |
-| `Illustration/01. UnitaryHousehold.ipynb` | 2 h 41 min | < 4 GB (single core) |
-| `Application/01. Calibration.ipynb` | 19 h 31 min | 300 GB |
-| `Application/02. Comparisons.ipynb` | 2 h 16 min | 1.4 TB (four models with about 350 GB each are kept in memory) |
-| `Application/03. Timings.ipynb` | 8 h 2 min | 2.0 TB (true model 1.7 TB plus one model of 0.3 TB) |
-| `Application/04. Counterfactuals.ipynb` | 21 min | 1.2–1.5 TB (four models of 0.3 TB) |
-| `Appendix/Illustrate bargaining algo.ipynb` | 1 min | < 1 GB |
-| **Total** | **32.9 h** | |
+| `Illustration/01. UnitaryHousehold.ipynb` | 2 h 53 min | < 4 GB (single core) |
+| `Application/01. Calibration.ipynb` | 16 h 14 min | 90 GB |
+| `Application/02. Comparisons.ipynb` | 2 h 2 min | 410 GB (four models with about 100 GB each are kept in memory) |
+| `Application/03. Timings.ipynb` | 6 h 23 min | 630 GB (true model 610 GB plus its accuracy arrays) |
+| `Application/04. Counterfactuals.ipynb` | 8 min | 350 GB (four models of about 87 GB) |
+| `Appendix/Illustrate bargaining algo.ipynb` | < 1 min | < 1 GB |
+| **Total** | **27.7 h** | |
 
 The calibration in `01. Calibration` takes most of the time: each evaluation of the objective function solves and simulates the model, and the Nelder–Mead search stops after 500 evaluations. The other notebooks use the calibrated parameters in `Application/par_files/calibrated_par.pkl`.
 
-**Parts that run on an ordinary computer.** `Illustration/01. UnitaryHousehold.ipynb` (Figure 1 and Tables 2–3) and `Appendix/Illustrate bargaining algo.ipynb` (Figure S1) are written in Python only. They do not use the C++ code or Visual Studio, run on a single core and need less than 4 GB of memory, so they can be run on an ordinary computer. On the server above they took 2 h 41 min and 1 min. To run them without the rest of the package, set up the Python environment (steps 2–3 of the instructions below) and run them from the root of the package:
+**Parts that run on an ordinary computer.** `Illustration/01. UnitaryHousehold.ipynb` (Figure 1 and Tables 2–3) and `Appendix/Illustrate bargaining algo.ipynb` (Figure S1) are written in Python only. They do not use the C++ code or Visual Studio, run on a single core and need less than 4 GB of memory, so they can be run on an ordinary computer. On the server above they took 2 h 53 min and less than 1 minute. To run them without the rest of the package, set up the Python environment (steps 2–3 of the instructions below) and run them from the root of the package:
 
 ```bat
 .venv\Scripts\python -m papermill "Illustration/01. UnitaryHousehold.ipynb" "Illustration/01. UnitaryHousehold.ipynb" --cwd Illustration
 .venv\Scripts\python -m papermill "Appendix/Illustrate bargaining algo.ipynb" "Appendix/Illustrate bargaining algo.ipynb" --cwd Appendix
 ```
 
-The four notebooks in `Application/` (Figures 2–4, Tables 4 and 6–8 and footnote 25) need between 300 GB and 2 TB of memory and cannot be run on an ordinary computer.
+The four notebooks in `Application/` (Figures 2–4, Tables 4 and 6–8 and footnote 25) need 630 GB of memory and cannot be run on an ordinary computer.
 
 ## Description of programs/code
 
