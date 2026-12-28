@@ -16,12 +16,17 @@ cd "$BUILD/nlopt-nlopt-$VERSION"
 
 # b. configure
 sh autogen.sh --no-configure
-./configure --prefix="$PREFIX" --enable-shared --enable-maintainer-mode \
+./configure --prefix="$BUILD/install" --enable-shared --enable-maintainer-mode \
     --without-python --without-octave --without-matlab --without-guile
 
 # c. build and install the C library only (skips the language bindings in octave/, test/ and swig/)
 LIBDIRS="util direct cdirect stogo praxis luksan crs mlsl mma cobyla newuoa neldermead auglag bobyqa isres slsqp esch api ."
 make SUBDIRS="$LIBDIRS"
 make SUBDIRS="$LIBDIRS" install
+
+# d. copy to cppfuncs (installed in the temporary folder first, as autotools cannot install into a path with spaces)
+rm -rf "$PREFIX"
+mkdir -p "$PREFIX"
+cp -R "$BUILD/install/include" "$BUILD/install/lib" "$PREFIX/"
 
 echo "NLopt $VERSION installed in $PREFIX"
