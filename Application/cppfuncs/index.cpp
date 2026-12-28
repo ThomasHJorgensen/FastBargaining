@@ -4,7 +4,7 @@
 #include "myheader.cpp"
 #endif
 
-namespace index {
+namespace indexes {
     long long int index2(long long int i1,long long int i2,long long int N1,long long int N2){
         return i2 + i1*N2;
     }
@@ -78,7 +78,7 @@ namespace index {
         int iA;
         par_struct *par; 
         long long int idx(long long int iP){
-            return index::couple(t,type_w,type_m,iP,iL,iKw,iKm,iA,par); 
+            return indexes::couple(t,type_w,type_m,iP,iL,iKw,iKm,iA,par); 
         }
     };
 

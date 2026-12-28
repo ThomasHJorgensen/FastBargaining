@@ -21,7 +21,7 @@ namespace bargaining {
 }
 
     // divorce
-    void divorce(int iP, int *power_idx, double *power, index::index_couple_struct *idx_couple, double **list_start_as_couple, double *list_trans_to_single, int num, par_struct *par){
+    void divorce(int iP, int *power_idx, double *power, indexes::index_couple_struct *idx_couple, double **list_start_as_couple, double *list_trans_to_single, int num, par_struct *par){
         auto idx = idx_couple->idx(iP);
         power_idx[idx] = -1;
         power[idx] = -1.0;
@@ -32,7 +32,7 @@ namespace bargaining {
     }
     
     // remain
-    void remain(int iP, int *power_idx, double *power, index::index_couple_struct *idx_couple, double **list_start_as_couple, double **list_remain_couple, int num, par_struct *par){
+    void remain(int iP, int *power_idx, double *power, indexes::index_couple_struct *idx_couple, double **list_start_as_couple, double **list_remain_couple, int num, par_struct *par){
         auto idx = idx_couple->idx(iP);
         power_idx[idx] = iP;
         power[idx] = par->grid_power[iP];
@@ -44,7 +44,7 @@ namespace bargaining {
 
 
     // update to indifference point
-    void update_to_indifference(int iP, int left_point, int low_point, double power_at_zero, int *power_idx, double *power, index::index_couple_struct *idx_couple, double **list_start_as_couple, double **list_remain_couple, int num, par_struct *par, int sol_idx = -1){
+    void update_to_indifference(int iP, int left_point, int low_point, double power_at_zero, int *power_idx, double *power, indexes::index_couple_struct *idx_couple, double **list_start_as_couple, double **list_remain_couple, int num, par_struct *par, int sol_idx = -1){
         auto idx = idx_couple->idx(iP);
         power_idx[idx] = low_point;
         power[idx] = power_at_zero;
@@ -65,7 +65,7 @@ namespace bargaining {
     } // end of update_to_indifference
 
 
-    void check_participation_constraints(int* power_idx, double* power, double* Sw, double* Sm, index::index_couple_struct* idx_couple, double** list_start_as_couple, double** list_remain_couple, double* list_trans_to_single, int num, par_struct* par){
+    void check_participation_constraints(int* power_idx, double* power, double* Sw, double* Sm, indexes::index_couple_struct* idx_couple, double** list_start_as_couple, double** list_remain_couple, double* list_trans_to_single, int num, par_struct* par){
 
         // step 0: identify key indicators for each spouse
         // 0a: min and max surplus for each spouse
@@ -186,7 +186,7 @@ namespace bargaining {
     } //end of check_participation_constraints
 
 
-    void check_participation_constraints_verbose(int* power_idx, double* power, double* Sw, double* Sm, index::index_couple_struct* idx_couple, double** list_start_as_couple, double** list_remain_couple, double* list_trans_to_single, int num, par_struct* par, bool do_print=true){
+    void check_participation_constraints_verbose(int* power_idx, double* power, double* Sw, double* Sm, indexes::index_couple_struct* idx_couple, double** list_start_as_couple, double** list_remain_couple, double* list_trans_to_single, int num, par_struct* par, bool do_print=true){
 
         // step 0: identify key indicators for each spouse
         // 0a: min and max surplus for each spouse
@@ -409,10 +409,10 @@ namespace bargaining {
     typedef struct {        
         par_struct *par;   
         sol_struct *sol;                                    
-        double (*surplus_func)(double,index::state_couple_struct*,index::state_single_struct*,int,par_struct*,sol_struct*); //surplus func as function of power and state
-        index::state_couple_struct *state_couple;                                       // state - tbc 
-        index::state_single_struct *state_single_w;                                       // state - tbc   
-        index::state_single_struct *state_single_m;                                       // state - tbc                              
+        double (*surplus_func)(double,indexes::state_couple_struct*,indexes::state_single_struct*,int,par_struct*,sol_struct*); //surplus func as function of power and state
+        indexes::state_couple_struct *state_couple;                                       // state - tbc 
+        indexes::state_single_struct *state_single_w;                                       // state - tbc   
+        indexes::state_single_struct *state_single_m;                                       // state - tbc                              
     } nash_solver_struct;
 
     // compute negative nash surplus for given power + nash_struct
@@ -421,7 +421,7 @@ namespace bargaining {
         nash_solver_struct* solver_data = (nash_solver_struct*) solver_data_in; 
         par_struct* par = solver_data->par;
         sol_struct* sol = solver_data->sol;
-        double (*surplus_func)(double,index::state_couple_struct*, index::state_single_struct*,int,par_struct*,sol_struct*) = solver_data->surplus_func; //TODO: take continuous states as input as generically as possible
+        double (*surplus_func)(double,indexes::state_couple_struct*, indexes::state_single_struct*,int,par_struct*,sol_struct*) = solver_data->surplus_func; //TODO: take continuous states as input as generically as possible
 
         // calculate individual supluses
         double Sw_x = surplus_func(x[0],solver_data->state_couple, solver_data->state_single_w, woman, par, sol);
@@ -464,10 +464,10 @@ namespace bargaining {
         nlopt_destroy(opt);
 
         // check surplus is positive
-        double (*surplus_func)(double,index::state_couple_struct*, index::state_single_struct*,int,par_struct*,sol_struct*) = nash_struct->surplus_func; //TODO: take continuous states as input as generically as possible
-        index::state_couple_struct* state_couple = nash_struct->state_couple;
-        index::state_single_struct* state_single_w = nash_struct->state_single_w;
-        index::state_single_struct* state_single_m = nash_struct->state_single_m;
+        double (*surplus_func)(double,indexes::state_couple_struct*, indexes::state_single_struct*,int,par_struct*,sol_struct*) = nash_struct->surplus_func; //TODO: take continuous states as input as generically as possible
+        indexes::state_couple_struct* state_couple = nash_struct->state_couple;
+        indexes::state_single_struct* state_single_w = nash_struct->state_single_w;
+        indexes::state_single_struct* state_single_m = nash_struct->state_single_m;
         double Sw = surplus_func(mu[0], state_couple, state_single_w, woman, par, sol);
         double Sm = surplus_func(mu[0], state_couple, state_single_m, man, par, sol);
         if ((Sw<0.0) |(Sm<0.0)){

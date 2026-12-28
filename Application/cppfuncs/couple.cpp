@@ -198,8 +198,8 @@ namespace couple {
         double Kw = par->grid_Kw[iKw];
         double Km = par->grid_Km[iKm];
 
-        auto idx_d_A = index::couple_d(t, type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, 0, par);
-        auto idx_d_A_now = index::couple_d_now(type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, 0, par);
+        auto idx_d_A = indexes::couple_d(t, type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, 0, par);
+        auto idx_d_A_now = indexes::couple_d_now(type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, 0, par);
 
         double* Cwd_priv = &sol->Cwd_priv_couple_to_couple[idx_d_A_now];
         double* Cmd_priv = &sol->Cmd_priv_couple_to_couple[idx_d_A_now];
@@ -394,7 +394,7 @@ namespace couple {
     {
         double Cw_priv = 0.0, Cm_priv = 0.0, hw = 0.0, hm = 0.0, C_inter = 0.0, Q = 0.0, Vw = 0.0, Vm = 0.0;
 
-        auto idx_A_pd = index::couple_pd_now(type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, 0, par);
+        auto idx_A_pd = indexes::couple_pd_now(type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, 0, par);
 
         double* EmargUd_pd = &sol->EmargUd_pd[idx_A_pd];
         double* Cd_tot_pd = &sol->Cd_tot_pd[idx_A_pd];
@@ -424,7 +424,7 @@ namespace couple {
                 Cd_tot_pd[iA_pd] = inv_marg_util_couple(EmargUd_pd[iA_pd], ilw, ilm, iP, par, sol, guess_Ctot);
             } else {
                 if (strcmp(par->interp_method, "linear") == 0) {
-                    auto idx_interp = index::index4(ilw, ilm, iP, 0, par->num_l, par->num_l, par->num_power, par->num_marg_u);
+                    auto idx_interp = indexes::index4(ilw, ilm, iP, 0, par->num_l, par->num_l, par->num_power, par->num_marg_u);
                     Cd_tot_pd[iA_pd] = tools::interp_1d(&sol->grid_marg_u_couple_for_inv[idx_interp], par->num_marg_u, par->grid_inv_marg_u, EmargUd_pd[iA_pd]);
                 }
 
@@ -448,8 +448,8 @@ namespace couple {
         }
 
         // Apply liquidity constraint and upper envelope while interpolating onto common grid
-        auto idx_d_A = index::couple_d(t, type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, 0, par);
-        auto idx_d_A_now = index::couple_d_now(type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, 0, par);
+        auto idx_d_A = indexes::couple_d(t, type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, 0, par);
+        auto idx_d_A_now = indexes::couple_d_now(type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, 0, par);
         interpolate_to_exogenous_grid_couple(
             t, type_w, type_m, ilw, ilm, iP, iL, iKw, iKm,
             &sol->Md_pd[idx_A_pd], &sol->Cd_tot_pd[idx_A_pd], &sol->Vd_couple_to_couple_pd[idx_A_pd],
@@ -495,8 +495,8 @@ namespace couple {
         int t, int type_w, int type_m, int ilw, int ilm, int iP, int iL,int iKw, int iKm,
         sol_struct* sol, par_struct* par)
     {
-        auto idx_A   = index::couple(t, type_w, type_m, iP, iL, iKw, iKm, 0, par);
-        auto idx_d_A = index::couple_d(t, type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, 0, par);
+        auto idx_A   = indexes::couple(t, type_w, type_m, iP, iL, iKw, iKm, 0, par);
+        auto idx_d_A = indexes::couple_d(t, type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, 0, par);
 
         double power = par->grid_power[iP];
         double* Vwd_couple_to_couple = &sol->Vwd_couple_to_couple[idx_d_A];
@@ -529,7 +529,7 @@ namespace couple {
         const double nan = std::numeric_limits<double>::quiet_NaN();
         const double minus_inf = -std::numeric_limits<double>::infinity();
 
-        auto idx_d_A_now = index::couple_d_now(type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, 0, par);
+        auto idx_d_A_now = indexes::couple_d_now(type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, 0, par);
         for (int iA = 0; iA < par->num_A; ++iA) {
             auto idx = idx_d_A_now + iA;
             sol->Vd_couple_to_couple[idx] = minus_inf;
@@ -541,7 +541,7 @@ namespace couple {
             sol->hmd_couple_to_couple[idx] = nan;
         }
 
-        auto idx_A_pd_now = index::couple_pd_now(type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, 0, par);
+        auto idx_A_pd_now = indexes::couple_pd_now(type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, 0, par);
         for (int iA_pd = 0; iA_pd < par->num_A_pd; ++iA_pd) {
             auto idx = idx_A_pd_now + iA_pd;
             sol->EmargUd_pd[idx] = 0.0;
@@ -560,7 +560,7 @@ namespace couple {
         if (t == (par->T - 1)) {
             solve_couple_to_couple_Agrid_vfi(t, type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, nullptr, nullptr, sol, par);
         } else {
-            auto idx_next = index::couple(t + 1, type_w, type_m, iP, iL, 0, 0, 0, par);
+            auto idx_next = indexes::couple(t + 1, type_w, type_m, iP, iL, 0, 0, 0, par);
             double* EVw_next    = &sol->EVw_start_as_couple[idx_next];
             double* EVm_next    = &sol->EVm_start_as_couple[idx_next];
             double* EmargV_next = &sol->EmargV_start_as_couple[idx_next];
@@ -615,7 +615,7 @@ namespace couple {
         sol_struct* sol, par_struct* par)
     {
         for (int iP = 0; iP < par->num_power; ++iP) {
-            auto idx_couple = index::couple(t, type_w, type_m, iP, iL, iKw, iKm, iA, par);
+            auto idx_couple = indexes::couple(t, type_w, type_m, iP, iL, iKw, iKm, iA, par);
             sol->Vw_start_as_couple[idx_couple] = sol->Vw_couple_to_couple[idx_couple];
             sol->Vm_start_as_couple[idx_couple] = sol->Vm_couple_to_couple[idx_couple];
             sol->power_idx[idx_couple] = iP;
@@ -635,10 +635,10 @@ namespace couple {
         double* surplus_w = new double[par->num_power];
         double* surplus_m = new double[par->num_power];
 
-        auto* idx_couple_fct = new index::index_couple_struct;
+        auto* idx_couple_fct = new indexes::index_couple_struct;
 
-        auto idx_single_w = index::single(t, type_w, iKw, iA, par);
-        auto idx_single_m = index::single(t, type_m, iKm, iA, par);
+        auto idx_single_w = indexes::single(t, type_w, iKw, iA, par);
+        auto idx_single_m = indexes::single(t, type_m, iKm, iA, par);
 
         idx_couple_fct->t = t;
         idx_couple_fct->type_w = type_w;
@@ -650,7 +650,7 @@ namespace couple {
         idx_couple_fct->par = par;
 
         for (int iP = 0; iP < par->num_power; ++iP) {
-            auto idx_couple = index::couple(t, type_w, type_m, iP, iL, iKw, iKm, iA, par);
+            auto idx_couple = indexes::couple(t, type_w, type_m, iP, iL, iKw, iKm, iA, par);
             surplus_w[iP] = calc_marital_surplus(sol->Vw_couple_to_couple[idx_couple], sol->Vw_couple_to_single[idx_single_w]);
             surplus_m[iP] = calc_marital_surplus(sol->Vm_couple_to_couple[idx_couple], sol->Vm_couple_to_single[idx_single_m]);
         }
@@ -682,7 +682,7 @@ namespace couple {
         double love = par->grid_love[iL];
         double Kw = par->grid_Kw[iKw];
         double Km = par->grid_Km[iKm];
-        auto idx = index::couple(t, type_w, type_m, iP, iL, iKw, iKm, iA, par);
+        auto idx = indexes::couple(t, type_w, type_m, iP, iL, iKw, iKm, iA, par);
 
         double Eval_w = 0.0;
         double Eval_m = 0.0;
@@ -710,7 +710,7 @@ namespace couple {
                     auto idx_Km = tools::binary_search(0, par->num_K, par->grid_Km, Km_shock);
                     
                     
-                    auto idx_interp = index::couple(t, type_w, type_m, iP, 0, 0, 0, 0, par);
+                    auto idx_interp = indexes::couple(t, type_w, type_m, iP, 0, 0, 0, 0, par);
                     double Vw_now = tools::_interp_4d_index(
                         par->grid_love, par->grid_Kw,par->grid_Km,par->grid_A,
                         par->num_love, par->num_K, par->num_K, par->num_A,
@@ -789,7 +789,7 @@ namespace couple {
             }
 
             if (par->do_egm) {
-                auto idx_A = index::couple(t, type_w, type_m, iP, iL, iKw, iKm, 0, par);
+                auto idx_A = indexes::couple(t, type_w, type_m, iP, iL, iKw, iKm, 0, par);
                 double power = par->grid_power[iP];
                 calc_marginal_value_couple_Agrid(
                     power,
@@ -818,7 +818,7 @@ namespace couple {
             const auto iKw = par->idx_couple_Kw[idx];
             const auto iKm = par->idx_couple_Km[idx];
 
-            auto idx_A = index::couple(t, type_w, type_m, iP, iL, iKw, iKm, 0, par);
+            auto idx_A = indexes::couple(t, type_w, type_m, iP, iL, iKw, iKm, 0, par);
 
             double* Vw_single_to_couple = &sol->Vw_single_to_couple[idx_A];
             double* Vm_single_to_couple = &sol->Vm_single_to_couple[idx_A];

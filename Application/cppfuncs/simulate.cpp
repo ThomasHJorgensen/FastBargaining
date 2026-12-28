@@ -11,7 +11,7 @@ namespace sim {
         
         // a. value of remaining a couple at current power
         double power = 1000.0; // nonsense value
-        auto idx_sol = index::couple(t,type_w,type_m,0,0,0,0,0,par); 
+        auto idx_sol = indexes::couple(t,type_w,type_m,0,0,0,0,0,par); 
         double Vw_couple_to_couple=0.0;
         double Vm_couple_to_couple=0.0;
         tools::interp_5d_2out(
@@ -22,8 +22,8 @@ namespace sim {
             &Vw_couple_to_couple, &Vm_couple_to_couple);
 
         // b. value of transitioning into singlehood
-        auto idx_single_w = index::single(t, type_w, 0,0,par);
-        auto idx_single_m = index::single(t, type_m, 0,0,par);
+        auto idx_single_w = indexes::single(t, type_w, 0,0,par);
+        auto idx_single_m = indexes::single(t, type_m, 0,0,par);
         double Vw_couple_to_single = tools::interp_2d(par->grid_Kw,par->grid_Aw,par->num_K,par->num_A,&sol->Vw_couple_to_single[idx_single_w],Kw_lag,Aw_lag);
         double Vm_couple_to_single = tools::interp_2d(par->grid_Km,par->grid_Am,par->num_K,par->num_A,&sol->Vm_couple_to_single[idx_single_m],Km_lag,Am_lag);
         
@@ -73,9 +73,9 @@ namespace sim {
             for (int iP=0; iP<par->num_power; iP++){ 
                 auto idx = 0;
                 if(flip){
-                    idx = index::couple(t,type_w,type_m,par->num_power-1 - iP,0,0,0,0,par); // flipped for men
+                    idx = indexes::couple(t,type_w,type_m,par->num_power-1 - iP,0,0,0,0,par); // flipped for men
                 } else {
-                    idx = index::couple(t,type_w,type_m,iP,0,0,0,0,par); 
+                    idx = indexes::couple(t,type_w,type_m,iP,0,0,0,0,par); 
                 }
                 V_power_vec[iP] = tools::_interp_4d_index(
                     par->grid_love, par->grid_Kw, par->grid_Km, par->grid_A,
@@ -139,7 +139,7 @@ namespace sim {
         }
 
         // b. find inverted cdf of random uniform draw
-        int index_sim = index::index2(i,t,par->simN,par->simT);
+        int index_sim = indexes::index2(i,t,par->simN,par->simT);
         double random = uniform_partner_A[index_sim];
         double A_sim = tools::interp_1d(cdf_Ap_cond,par->num_A,grid_Ap,random);
 
@@ -167,7 +167,7 @@ namespace sim {
         }
 
         // a. random uniform number
-        int index_sim = index::index2(i,t,par->simN,par->simT);
+        int index_sim = indexes::index2(i,t,par->simN,par->simT);
         double random = uniform_partner_A[index_sim];
 
         // b. find first index in asset cdf above uniform draw.
@@ -197,7 +197,7 @@ namespace sim {
         }
 
         // a. random uniform number
-        int index_sim = index::index2(i,t,par->simN,par->simT);
+        int index_sim = indexes::index2(i,t,par->simN,par->simT);
         double random = uniform_partner_K[index_sim];
 
         // b. find first index in human capital cdf above uniform draw.
@@ -223,7 +223,7 @@ namespace sim {
         }
     
         // a. random uniform number
-        int index_sim = index::index2(i,t,par->simN,par->simT);
+        int index_sim = indexes::index2(i,t,par->simN,par->simT);
         double random = uniform_partner_type[index_sim];
 
         // b. find where in the cdf the random number falls
@@ -254,7 +254,7 @@ namespace sim {
 
         //--- Loop over labor choices ---
         for (int il = 0; il < par->num_l; il++) {
-            auto idx_d_A = index::single_d(t, type, il, 0, 0, par);
+            auto idx_d_A = indexes::single_d(t, type, il, 0, 0, par);
             double V_now = tools::_interp_2d(grid_K, grid_A, par->num_K, par->num_A, &Vd_single_to_single[idx_d_A], K, A, iK, iA);
             if (V_now > maxV) {
                 maxV = V_now;
@@ -283,7 +283,7 @@ namespace sim {
 
         for (int ilw = 0; ilw < par->num_l; ++ilw) {
             for (int ilm = 0; ilm < par->num_l; ++ilm) {
-                auto idx_interp = index::couple_d(t, type_w, type_m, ilw, ilm, 0, 0, 0, 0, 0, par);
+                auto idx_interp = indexes::couple_d(t, type_w, type_m, ilw, ilm, 0, 0, 0, 0, 0, par);
 
                 double Vw_now = tools::_interp_5d_index(
                     par->grid_power, par->grid_love, par->grid_Kw, par->grid_Km, par->grid_A,
@@ -321,7 +321,7 @@ namespace sim {
             int type_w = sim->init_type_w[i];
             int type_m = sim->init_type_m[i];
             for (int t=0; t < par->simT; t++){
-                int it = index::index2(i,t,par->simN,par->simT);
+                int it = indexes::index2(i,t,par->simN,par->simT);
 
                 // state variables
                 double A_lag = 0.0;
@@ -347,7 +347,7 @@ namespace sim {
                     }
                     power_lag = sim->init_power[i];
                 } else {
-                    int it_1 = index::index2(i,t-1,par->simN,par->simT);
+                    int it_1 = indexes::index2(i,t-1,par->simN,par->simT);
                     Kw_lag = sim->Kw[it_1];
                     Km_lag = sim->Km[it_1];
                     A_lag = sim->A[it_1];
@@ -422,7 +422,7 @@ namespace sim {
 
 
                     // total consumption
-                    auto idx_sol = index::couple_d(t,type_w,type_m,ilw,ilm,0,0,0,0,0, par);
+                    auto idx_sol = indexes::couple_d(t,type_w,type_m,ilw,ilm,0,0,0,0,0, par);
                     double C_tot = tools::_interp_5d(
                         par->grid_power, par->grid_love, par->grid_Kw, par->grid_Km, par->grid_A,
                         par->num_power,par->num_love,par->num_K, par->num_K, par->num_A,
@@ -455,7 +455,7 @@ namespace sim {
                     sim->Am[it] = (1.0-par->div_A_share) * sim->A[it];
                     sim->power[it] = power;
                     if(t<par->simT-1){
-                        int it1 = index::index2(i,t+1,par->simN,par->simT);
+                        int it1 = indexes::index2(i,t+1,par->simN,par->simT);
                         sim->love[it1] = love + sim->draw_love[it1];
                         sim->love[it1] = tools::max(par->grid_love[0], tools::min(sim->love[it1], par->grid_love[par->num_love-1]));
                     }
@@ -470,8 +470,8 @@ namespace sim {
                     sim->lw[it] = labor_w;
                     sim->lm[it] = labor_m; 
 
-                    auto idx_sol_single_w = index::single_d(t,type_w,ilw,0,0,par);
-                    auto idx_sol_single_m = index::single_d(t,type_m,ilm,0,0,par);
+                    auto idx_sol_single_w = indexes::single_d(t,type_w,ilw,0,0,par);
+                    auto idx_sol_single_m = indexes::single_d(t,type_m,ilm,0,0,par);
                     double *sol_single_w = &sol->Cwd_tot_single_to_single[idx_sol_single_w];
                     double *sol_single_m = &sol->Cmd_tot_single_to_single[idx_sol_single_m];
 

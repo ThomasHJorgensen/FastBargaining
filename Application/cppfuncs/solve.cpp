@@ -67,7 +67,7 @@ EXPORT void accuracy_measures(double* labor_w, double* labor_m, double* power_up
                                     double A = par->grid_A_acc[iA];
                                     int iA_left = tools::binary_search(0, par->num_A, par->grid_A, A);
                                 
-                                    auto idx = index::index8(
+                                    auto idx = indexes::index8(
                                         t, type_w, type_m, iP, iL, iKw, iKm, iA, 
                                         par->T, par->num_types, par->num_types, num_P, num_love, num_Kw, num_Km, num_A
                                     );
@@ -88,7 +88,7 @@ EXPORT void accuracy_measures(double* labor_w, double* labor_m, double* power_up
                                     // consumption points
                                     for (int ilw = 0; ilw < par->num_l; ilw++){
                                         for (int ilm = 0; ilm < par->num_l; ilm++){
-                                            auto idx_interp = index::couple_d(t, type_w, type_m, ilw, ilm, 0, 0, 0, 0, 0, par);
+                                            auto idx_interp = indexes::couple_d(t, type_w, type_m, ilw, ilm, 0, 0, 0, 0, 0, par);
                                             double C = tools::_interp_5d_index(
                                                 par->grid_power, par->grid_love, par->grid_Kw, par->grid_Km, par->grid_A,
                                                 par->num_power, par->num_love, par->num_K, par->num_K, par->num_A,
@@ -96,7 +96,7 @@ EXPORT void accuracy_measures(double* labor_w, double* labor_m, double* power_up
                                                 power, love, Kw, Km, A,
                                                 iP_left, iL_left, iKw_left, iKm_left, iA_left
                                             );
-                                            auto idx_d = index::index10(
+                                            auto idx_d = indexes::index10(
                                                 t, type_w, type_m, ilw, ilm, iP, iL, iKw, iKm, iA,
                                                 par->T, par->num_types, par->num_types, par->num_l, par->num_l, num_P, num_love, num_Kw, num_Km, num_A
                                             );

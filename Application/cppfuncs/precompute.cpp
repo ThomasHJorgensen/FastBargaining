@@ -121,7 +121,7 @@ namespace precompute{
         double l = par->grid_l[il];
         
         if(interpolate){ // interpolate pre-computed solution
-            auto idx = index::index2(il,0,par->num_l,par->num_Ctot);
+            auto idx = indexes::index2(il,0,par->num_l,par->num_Ctot);
 
             double* C_priv_grid = sol->pre_Cmd_priv_single;
             double* h_grid = sol->pre_hmd_single;
@@ -181,10 +181,10 @@ namespace precompute{
         double util_delta = util_C_single(C_now + delta, il, gender, par, sol, interpolate);
         double marg_u = (util_delta - util) / delta;
 
-        auto idx = index::index2(il, i_marg_u, par->num_l, par->num_marg_u);
+        auto idx = indexes::index2(il, i_marg_u, par->num_l, par->num_marg_u);
         grid_marg_u_single[idx] = marg_u;
 
-        auto idx_inv = index::index2(il, par->num_marg_u-1 - i_marg_u, par->num_l, par->num_marg_u);
+        auto idx_inv = indexes::index2(il, par->num_marg_u-1 - i_marg_u, par->num_l, par->num_marg_u);
         grid_marg_u_single_for_inv[idx_inv] = marg_u;
     }
 
@@ -330,7 +330,7 @@ namespace precompute{
         if(interpolate){
             if(use_power_index) {
                 // Use power index for 1D interpolation
-                auto idx = index::index4(ilw, ilm, iP, 0, par->num_l, par->num_l, par->num_power, par->num_Ctot);
+                auto idx = indexes::index4(ilw, ilm, iP, 0, par->num_l, par->num_l, par->num_power, par->num_Ctot);
                 int iC = tools::binary_search(0, par->num_Ctot, par->grid_Ctot, C_tot);
 
                 *Cw_priv = tools::interp_1d_index(par->grid_Ctot, par->num_Ctot, &sol->pre_Cwd_priv_couple[idx], C_tot, iC);
@@ -339,7 +339,7 @@ namespace precompute{
                 *hm = tools::interp_1d_index(par->grid_Ctot, par->num_Ctot, &sol->pre_hmd_couple[idx], C_tot, iC);
             } else {
                 // Use power value for 2D interpolation
-                auto idx = index::index4(ilw, ilm, 0, 0, par->num_l, par->num_l, par->num_power, par->num_Ctot);
+                auto idx = indexes::index4(ilw, ilm, 0, 0, par->num_l, par->num_l, par->num_power, par->num_Ctot);
                 int iP_ = tools::binary_search(0, par->num_power, par->grid_power, power);
                 int iC = tools::binary_search(0, par->num_Ctot, par->grid_Ctot, C_tot);
 
@@ -406,10 +406,10 @@ namespace precompute{
         double util_delta = util_C_couple(C_now + delta, ilw, ilm, iP, 0.0, par, sol, interpolate);
         double marg_u = (util_delta - util) / delta;
 
-        auto idx = index::index4(ilw, ilm, iP, i_marg_u, par->num_l, par->num_l, par->num_power, par->num_marg_u);
+        auto idx = indexes::index4(ilw, ilm, iP, i_marg_u, par->num_l, par->num_l, par->num_power, par->num_marg_u);
         sol->grid_marg_u_couple[idx] = marg_u;
 
-        auto idx_inv = index::index4(ilw, ilm, iP, par->num_marg_u-1 - i_marg_u, par->num_l, par->num_l, par->num_power, par->num_marg_u);
+        auto idx_inv = indexes::index4(ilw, ilm, iP, par->num_marg_u-1 - i_marg_u, par->num_l, par->num_l, par->num_power, par->num_marg_u);
         sol->grid_marg_u_couple_for_inv[idx_inv] = marg_u;
     }
     
@@ -428,10 +428,10 @@ namespace precompute{
 
             for (int iC=par->num_Ctot - 1; iC>=0; iC--){  //solve in descending order to have correct starting values for h in first grid point
                 double C_tot = par->grid_Ctot[iC];
-                auto idx = index::index2(il,iC,par->num_l,par->num_Ctot);
+                auto idx = indexes::index2(il,iC,par->num_l,par->num_Ctot);
 
                 if (iC < par->num_Ctot - 1){ // reuse starting values when Ctot is low
-                    auto idx_last = index::index2(il, iC+1, par->num_l, par->num_Ctot);
+                    auto idx_last = indexes::index2(il, iC+1, par->num_l, par->num_Ctot);
                     start_hw = sol->pre_hwd_single[idx_last];
                     start_hm = sol->pre_hmd_single[idx_last];
                     start_Cw_priv = tools::min(sol->pre_Cwd_priv_single[idx_last], C_tot * 0.5);
@@ -479,14 +479,14 @@ namespace precompute{
                 double C_tot = par->grid_Ctot[iC];
 
                 if(iC < par->num_Ctot - 1){  // update starting values for private consumption based on previous solution
-                    auto idx_last = index::index4(ilw, ilm, iP, iC+1, par->num_l, par->num_l, par->num_power, par->num_Ctot);
+                    auto idx_last = indexes::index4(ilw, ilm, iP, iC+1, par->num_l, par->num_l, par->num_power, par->num_Ctot);
                     start_hw = sol->pre_hwd_couple[idx_last];
                     start_hm = sol->pre_hmd_couple[idx_last];
                     start_Cw_priv = tools::min(sol->pre_Cwd_priv_couple[idx_last], C_tot / 3.0);
                     start_Cm_priv = tools::min(sol->pre_Cmd_priv_couple[idx_last], C_tot / 3.0);
                 }
 
-                auto idx = index::index4(ilw, ilm, iP, iC, par->num_l, par->num_l, par->num_power, par->num_Ctot);
+                auto idx = indexes::index4(ilw, ilm, iP, iC, par->num_l, par->num_l, par->num_power, par->num_Ctot);
                 solve_intraperiod_couple(&sol->pre_Cwd_priv_couple[idx], &sol->pre_Cmd_priv_couple[idx], &sol->pre_hwd_couple[idx], &sol->pre_hmd_couple[idx], 
                     &sol->pre_Cd_inter_couple[idx], &sol->pre_Qd_couple[idx],
                     C_tot, lw, lm, power, par,

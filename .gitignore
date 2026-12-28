@@ -149,3 +149,6 @@ venv.bak/
 
 # Other
 */compile.bat
+
+# NLopt built on Linux by Application/cppfuncs/build_nlopt_linux.sh
+Application/cppfuncs/nlopt-2.4.2-linux/

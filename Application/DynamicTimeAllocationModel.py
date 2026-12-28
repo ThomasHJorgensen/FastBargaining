@@ -1,6 +1,7 @@
 import stat
 import ctypes
 import os
+import sys
 import warnings
 import numpy as np
 import numba as nb
@@ -10,7 +11,7 @@ from scipy.optimize import minimize
 from scipy.optimize import brentq
 from collections import OrderedDict
 
-from EconModel import EconModelClass
+from EconModelLocal import EconModelClass # EconModel with Linux support, see EconModelLocal/README.md
 from consav.grids import nonlinspace
 from consav import linear_interp, linear_interp_1d
 from consav import quadrature
@@ -38,7 +39,7 @@ class HouseholdModelClass(EconModelClass):
         
         # d. cpp
         self.cpp_filename = 'cppfuncs/solve.cpp'
-        self.cpp_options = {'compiler':'vs'}
+        self.cpp_options = {'compiler':'vs' if sys.platform == 'win32' else 'gcc'} # Visual Studio on Windows, g++ on Linux/macOS
         
     def setup(self):
         par = self.par

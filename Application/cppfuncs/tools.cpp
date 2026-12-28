@@ -289,7 +289,7 @@ double _interp_2d(double* grid1,double* grid2,int num1, int num2,double* value,d
             double nom_2 = nom_2_left;
             if (k2==1){ nom_2 = nom_2_right;}
 
-            auto idx = index::index2(j1+k1,j2+k2,num1,num2);
+            auto idx = indexes::index2(j1+k1,j2+k2,num1,num2);
             nom += nom_1*nom_2*value[idx]; //value[(j1+k1)*num2 + j2+k2];
         }
     }
@@ -330,7 +330,7 @@ double interp_2d_int(double* grid1,double* grid2,int num1, int num2,int* value,d
             double nom_2 = nom_2_left;
             if (k2==1){ nom_2 = nom_2_right;}
 
-            auto idx = index::index2(j1+k1,j2+k2,num1,num2);
+            auto idx = indexes::index2(j1+k1,j2+k2,num1,num2);
             nom += nom_1*nom_2*(double)value[idx]; //value[(j1+k1)*num2 + j2+k2];
         }
     }
@@ -365,7 +365,7 @@ double _interp_3d(double* grid1,double* grid2,double* grid3,int num1, int num2, 
                 double nom_3 = nom_3_left;
                 if (k3==1){ nom_3 = nom_3_right;}            
 
-                auto idx = index::index3(j1+k1,j2+k2,j3+k3, num1,num2, num3);   
+                auto idx = indexes::index3(j1+k1,j2+k2,j3+k3, num1,num2, num3);   
                 nom += nom_1*nom_2*nom_3*value[idx];
             }
         }
@@ -415,7 +415,7 @@ void _interp_3d_2out(double* grid1,double* grid2,double* grid3,int num1, int num
                 if (k3==1){ nom_3 = nom_3_right;}      
                 double scale = nom_1*nom_2*nom_3;      
 
-                auto idx = index::index3(j1+k1,j2+k2,j3+k3, num1,num2, num3);   
+                auto idx = indexes::index3(j1+k1,j2+k2,j3+k3, num1,num2, num3);   
                 nom1 += scale*value1[idx];
                 nom2 += scale*value2[idx];
             }
@@ -480,7 +480,7 @@ double _interp_4d(double* grid1,double* grid2,double* grid3,double* grid4,int nu
                     double nom_4 = nom_4_left;
                     if (k4==1){ nom_4 = nom_4_right;}         
 
-                    auto idx = index::index4(j1+k1,j2+k2,j3+k3,j4+k4, num1,num2, num3,num4);   
+                    auto idx = indexes::index4(j1+k1,j2+k2,j3+k3,j4+k4, num1,num2, num3,num4);   
                     nom += nom_1*nom_2*nom_3*nom_4*value[idx];
                 }
             }
@@ -524,7 +524,7 @@ double _interp_4d_index(double* grid1,double* grid2,double* grid3,double* grid4,
                     double nom_4 = nom_4_left;
                     if (k4==1){ nom_4 = nom_4_right;}         
 
-                    auto idx = index::index4(j1+k1,j2+k2,j3+k3,j4+k4, num1,num2, num3,num4);   
+                    auto idx = indexes::index4(j1+k1,j2+k2,j3+k3,j4+k4, num1,num2, num3,num4);   
                     nom += nom_1*nom_2*nom_3*nom_4*value[idx];
                 }
             }
@@ -589,7 +589,7 @@ double _interp_5d_index(double* grid1,double* grid2,double* grid3,double* grid4,
                         double nom_5 = nom_5_left;
                         if (k5==1){ nom_5 = nom_5_right;}
 
-                        auto idx = index::index5(j1+k1,j2+k2,j3+k3,j4+k4,j5+k5, num1,num2, num3,num4,num5);
+                        auto idx = indexes::index5(j1+k1,j2+k2,j3+k3,j4+k4,j5+k5, num1,num2, num3,num4,num5);
                         nom += nom_1*nom_2*nom_3*nom_4*nom_5*value[idx];
                     }
                 }
@@ -649,7 +649,7 @@ double _interp_5d(double* grid1,double* grid2,double* grid3,double* grid4,double
                         double nom_5 = nom_5_left;
                         if (k5==1){ nom_5 = nom_5_right;}
 
-                        auto idx = index::index5(j1+k1,j2+k2,j3+k3,j4+k4,j5+k5, num1,num2, num3,num4,num5);
+                        auto idx = indexes::index5(j1+k1,j2+k2,j3+k3,j4+k4,j5+k5, num1,num2, num3,num4,num5);
                         nom += nom_1*nom_2*nom_3*nom_4*nom_5*value[idx];
                     }
                 }
@@ -711,7 +711,7 @@ double _interp_6d_index(double* grid1,double* grid2,double* grid3,double* grid4,
                             double nom_6 = nom_6_left;
                             if (k6==1){ nom_6 = nom_6_right;}
 
-                            auto idx = index::index6(j1+k1,j2+k2,j3+k3,j4+k4,j5+k5,j6+k6, num1,num2, num3,num4,num5,num6);
+                            auto idx = indexes::index6(j1+k1,j2+k2,j3+k3,j4+k4,j5+k5,j6+k6, num1,num2, num3,num4,num5,num6);
                             nom += nom_1*nom_2*nom_3*nom_4*nom_5*nom_6*value[idx];
                         }
                     }
@@ -797,7 +797,7 @@ double _interp_7d_index(double* grid1,double* grid2,double* grid3,double* grid4,
                                 double nom_7 = nom_7_left;
                                 if (k7==1){ nom_7 = nom_7_right;}
 
-                                auto idx = index::index7(j1+k1,j2+k2,j3+k3,j4+k4,j5+k5,j6+k6,j7+k7, num1,num2, num3,num4,num5,num6,num7);
+                                auto idx = indexes::index7(j1+k1,j2+k2,j3+k3,j4+k4,j5+k5,j6+k6,j7+k7, num1,num2, num3,num4,num5,num6,num7);
                                 nom += nom_1*nom_2*nom_3*nom_4*nom_5*nom_6*nom_7*value[idx];
                             }
                         }
@@ -874,7 +874,7 @@ void _interp_5d_2out_index(double* grid1,double* grid2,double* grid3,double* gri
                         double nom_5 = nom_5_left;
                         if (k5==1){ nom_5 = nom_5_right;}
 
-                        auto idx = index::index5(j1+k1,j2+k2,j3+k3,j4+k4,j5+k5, num1,num2, num3,num4,num5);
+                        auto idx = indexes::index5(j1+k1,j2+k2,j3+k3,j4+k4,j5+k5, num1,num2, num3,num4,num5);
                         nom1 += nom_1*nom_2*nom_3*nom_4*nom_5*value1[idx];
                         nom2 += nom_1*nom_2*nom_3*nom_4*nom_5*value2[idx];
                     }
@@ -966,7 +966,7 @@ void _interp_7d_2out_index(double* grid1,double* grid2,double* grid3,double* gri
                                 double nom_7 = nom_7_left;
                                 if (k7==1){ nom_7 = nom_7_right;}
 
-                                auto idx = index::index7(j1+k1,j2+k2,j3+k3,j4+k4,j5+k5,j6+k6,j7+k7, num1,num2, num3,num4,num5,num6,num7);
+                                auto idx = indexes::index7(j1+k1,j2+k2,j3+k3,j4+k4,j5+k5,j6+k6,j7+k7, num1,num2, num3,num4,num5,num6,num7);
                                 nom1 += nom_1*nom_2*nom_3*nom_4*nom_5*nom_6*nom_7*value1[idx];
                                 nom2 += nom_1*nom_2*nom_3*nom_4*nom_5*nom_6*nom_7*value2[idx];
                             }

@@ -2,21 +2,33 @@
 // 1. generic //
 ////////////////
 #define NOMINMAX
+#ifdef _WIN32
 #include <windows.h>
+#endif
 #include <cmath>
+#include <cstdarg>
+#include <cstring>
 #include <stdio.h>
 #include <omp.h>
 
 #include <algorithm>
 #include <limits>
 
-#include "nlopt-2.4.2-dll64\nlopt.h"
+#ifdef _WIN32
+#include "nlopt-2.4.2-dll64/nlopt.h"
+#else
+#include <nlopt.h> // cppfuncs/nlopt-2.4.2-linux/include, built by build_nlopt_linux.sh
+#endif
 
 ///////////////
 // 2. custom //
 ///////////////
 
+#ifdef _WIN32
 #define EXPORT extern "C" __declspec(dllexport)
+#else
+#define EXPORT extern "C" __attribute__((visibility("default")))
+#endif
 
 ////////////////
 // 3. structs //

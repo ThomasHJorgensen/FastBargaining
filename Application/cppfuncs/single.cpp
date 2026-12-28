@@ -189,7 +189,7 @@ namespace single {
         const double labor = par->grid_l[il];
 
         // get index
-        auto idx_d_A = index::single_d(t, type, il, iK, 0, par);
+        auto idx_d_A = indexes::single_d(t, type, il, iK, 0, par);
 
         // pointers to storage (gender-specific)
         double* Cd_tot = &sol->Cwd_tot_single_to_single[idx_d_A];
@@ -378,11 +378,11 @@ namespace single {
 
     void solve_single_to_single_Agrid_egm(int t, int type, int il, int iK, int gender, sol_struct* sol, par_struct* par){
         // get index
-        auto idx_A_pd  = index::single_pd(t, type, il, iK, 0, par);
-        auto idx_A_pd_next = index::single_pd(t + 1, type, il, iK, 0, par);
-        auto idx_d_A   = index::single_d(t, type, il, iK, 0, par);
-        auto idx_next  = index::single(t + 1, type, 0, 0, par);
-        auto idx_interp = index::index2(il, 0, par->num_l, par->num_marg_u);
+        auto idx_A_pd  = indexes::single_pd(t, type, il, iK, 0, par);
+        auto idx_A_pd_next = indexes::single_pd(t + 1, type, il, iK, 0, par);
+        auto idx_d_A   = indexes::single_d(t, type, il, iK, 0, par);
+        auto idx_next  = indexes::single(t + 1, type, 0, 0, par);
+        auto idx_interp = indexes::index2(il, 0, par->num_l, par->num_marg_u);
         
         // 1. Setup: gender-specific pointers
         double* grid_A = par->grid_Aw;
@@ -505,8 +505,8 @@ namespace single {
     void update_optimal_discrete_solution_single_Agrid(int t, int type, int il, int iK, int gender, sol_struct* sol, par_struct* par){
 
         // get index
-        auto idx_A = index::single(t, type, iK, 0, par);
-        auto idx_d_A = index::single_d(t, type, il, iK, 0, par);
+        auto idx_A = indexes::single(t, type, iK, 0, par);
+        auto idx_d_A = indexes::single_d(t, type, il, iK, 0, par);
 
         // get variables
         double* V = &sol->Vw_single_to_single[idx_A];
@@ -535,7 +535,7 @@ namespace single {
             solve_single_to_single_Agrid_vfi(t, type, il, iK, nullptr, gender, sol, par);
         } else {
             // next period expected value (used by VFI)
-            const auto idx_next = index::single(t + 1, type, 0, 0, par);
+            const auto idx_next = indexes::single(t + 1, type, 0, 0, par);
             double* const EV_next = (gender == man) ? &sol->EVm_start_as_single[idx_next] : &sol->EVw_start_as_single[idx_next];
 
             // Choose EGM or VFI method
@@ -570,7 +570,7 @@ namespace single {
         }
     }
 
-     double repartner_surplus(double power, index::state_couple_struct* state_couple, index::state_single_struct* state_single, int gender, par_struct* par, sol_struct* sol){
+     double repartner_surplus(double power, indexes::state_couple_struct* state_couple, indexes::state_single_struct* state_single, int gender, par_struct* par, sol_struct* sol){
         // unpack index
         int t = state_single->t;
         int type = state_single->type;
@@ -614,7 +614,7 @@ namespace single {
         if (iK_single == -1) iK_single = tools::binary_search(0, par->num_K, grid_K_single, K);
 
         //interpolate V_single_to_single
-        auto idx_interp_single = index::single(t, type, 0, 0, par);
+        auto idx_interp_single = indexes::single(t, type, 0, 0, par);
         double Vsts = tools::_interp_2d(
             grid_K_single, grid_A_single, 
             par->num_K, par->num_A, 
@@ -623,7 +623,7 @@ namespace single {
             iK_single, iA_single
         );
         // interpolate couple V_single_to_couple
-        auto idx_interp_couple = index::couple(t, type_w, type_m, 0, 0, 0, 0, 0, par);
+        auto idx_interp_couple = indexes::couple(t, type_w, type_m, 0, 0, 0, 0, 0, par);
         double Vstc = tools::_interp_5d_index(
             par->grid_power, par->grid_love, par->grid_Kw, par->grid_Km, par->grid_A,
             par->num_power, par->num_love, par->num_K, par->num_K, par->num_A,
@@ -638,9 +638,9 @@ namespace single {
 
     double calc_initial_bargaining_weight(int t, int type_w, int type_m, double love, double Kw, double Km, double Aw, double Am, sol_struct* sol, par_struct* par, int iL_couple=-1){
         // state structs
-        index::state_couple_struct* state_couple = new index::state_couple_struct();
-        index::state_single_struct* state_single_w = new index::state_single_struct();
-        index::state_single_struct* state_single_m = new index::state_single_struct();
+        indexes::state_couple_struct* state_couple = new indexes::state_couple_struct();
+        indexes::state_single_struct* state_single_w = new indexes::state_single_struct();
+        indexes::state_single_struct* state_single_m = new indexes::state_single_struct();
 
         // couple
         state_couple->t = t;
@@ -695,7 +695,7 @@ namespace single {
     
     
     double expected_value_cond_not_meet_partner(int t, int type, int iK, int iA, int gender, sol_struct* sol, par_struct* par){
-        auto idx = index::single(t, type, iK, iA, par);
+        auto idx = indexes::single(t, type, iK, iA, par);
         double* V_single_to_single = (gender == man) ? sol->Vm_single_to_single : sol->Vw_single_to_single;
         return V_single_to_single[idx];
     
@@ -715,7 +715,7 @@ namespace single {
             prob_partner_K = par->prob_partner_Km;
             prob_partner_type = par->prob_partner_type_m;
         }
-        auto idx_single = index::single(t, type, iK, iA, par);
+        auto idx_single = indexes::single(t, type, iK, iA, par);
 
         // loop over potential partners conditional on meeting a partner
         double Ev_cond = 0.0;
@@ -724,17 +724,17 @@ namespace single {
             if (prob_love <= 0.0) continue;
 
             for (int type_p = 0; type_p < par->num_types; type_p++) { // partner's type
-                auto idx_type_grid = index::index2(type, type_p, par->num_types, par->num_types);
+                auto idx_type_grid = indexes::index2(type, type_p, par->num_types, par->num_types);
                 const double prob_type = prob_partner_type[idx_type_grid];
                 if (prob_type <= 0.0) continue;
 
                 for (int iKp = 0; iKp < par->num_K; iKp++) { // partner's capital
-                    auto idx_Kgrid = index::index2(iK, iKp, par->num_K, par->num_K);
+                    auto idx_Kgrid = indexes::index2(iK, iKp, par->num_K, par->num_K);
                     const double prob_K = prob_partner_K[idx_Kgrid];
                     if (prob_K <= 0.0) continue;
 
                     for (int iAp = 0; iAp < par->num_A; iAp++) { // partner's wealth
-                        auto idx_Agrid = index::index2(iA, iAp, par->num_A, par->num_A);
+                        auto idx_Agrid = indexes::index2(iA, iAp, par->num_A, par->num_A);
                         const double prob_A = prob_partner_A[idx_Agrid];
                         if (prob_A <= 0.0) continue;
                         
@@ -769,7 +769,7 @@ namespace single {
                             double val;
                             if (power >= 0.0) {
                                 double A_tot = Aw + Am;
-                                auto idx_interp_couple = index::couple(t, type_w, type_m, 0, 0, 0, 0, 0, par); 
+                                auto idx_interp_couple = indexes::couple(t, type_w, type_m, 0, 0, 0, 0, 0, par); 
                                 val = tools::_interp_5d(
                                     par->grid_power, par->grid_love, par->grid_Kw, par->grid_Km, par->grid_A,
                                     par->num_power, par->num_love, par->num_K, par->num_K, par->num_A,
@@ -794,14 +794,14 @@ namespace single {
     void calc_expected_value_single(int t, int type, int iK, int iA, int gender, double* V, double* EV, sol_struct* /*sol*/, par_struct* par)
     {
 
-        auto idx = index::single(t, type, iK, iA, par);
+        auto idx = indexes::single(t, type, iK, iA, par);
 
         double* grid_K = (gender == woman) ? par->grid_Kw : par->grid_Km;
         double* grid_shock_K = (gender == woman) ? par->grid_shock_Kw : par->grid_shock_Km;
         double* grid_weight_K = (gender == woman) ? par->grid_weight_Kw : par->grid_weight_Km;
 
         double Eval = 0.0;
-        double delta_K = index::single(0, 0, 1, 0, par) - index::single(0, 0, 0, 0, par);
+        double delta_K = indexes::single(0, 0, 1, 0, par) - indexes::single(0, 0, 0, 0, par);
 
         for (int iK_shock = 0; iK_shock < par->num_shock_K; ++iK_shock) {
             double K_shock = grid_shock_K[iK_shock] * grid_K[iK];
@@ -809,7 +809,7 @@ namespace single {
             double weight_K = grid_weight_K[iK_shock];
             auto idx_K = tools::binary_search(0, par->num_K, grid_K, K_shock);
                 
-            auto idx_interp = index::single(t, type, 0, iA, par);
+            auto idx_interp = indexes::single(t, type, 0, iA, par);
             double V_now = tools::interp_1d_index_delta(grid_K, par->num_K, &V[idx_interp], K_shock, idx_K, delta_K);
             
             double weight = weight_K;
@@ -848,7 +848,7 @@ namespace single {
                 const auto iK = par->idx_single_K[idx];
 
                 for (int iA = 0; iA < par->num_A; iA++) {
-                    auto idx = index::single(t, type, iK, iA, par);
+                    auto idx = indexes::single(t, type, iK, iA, par);
 
                     double EV_cond_not_meet = expected_value_cond_not_meet_partner(t, type, iK, iA, gender, sol, par);
 
@@ -878,7 +878,7 @@ namespace single {
                 }
 
                 if (par->do_egm){
-                    auto idx_A = index::single(t, type, iK, 0, par);
+                    auto idx_A = indexes::single(t, type, iK, 0, par);
                     calc_marginal_value_single_Agrid(&EV_start_as_single[idx_A], &EmargV_start_as_single[idx_A], gender, sol, par);
                 }
             }
@@ -898,7 +898,7 @@ namespace single {
             const auto type = par->idx_single_type[idx];
             const auto iK = par->idx_single_K[idx];
             
-            auto idx_A = index::single(t, type, iK, 0, par);
+            auto idx_A = indexes::single(t, type, iK, 0, par);
 
             double* Vw_couple_to_single = &sol->Vw_couple_to_single[idx_A];
             double* Vm_couple_to_single = &sol->Vm_couple_to_single[idx_A];

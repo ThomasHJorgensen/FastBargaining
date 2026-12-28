@@ -6,11 +6,11 @@ Submitted to *Quantitative Economics*. The code is also available at <https://gi
 
 ## Overview
 
-The code in this package solves, simulates and calibrates the dynamic household models in the paper. It is written in Python, and the solution and simulation of the application model run in C++ that Python compiles with Microsoft Visual C++. No microdata are used. The application model is calibrated to 13 published statistics, which are typed directly into the code (see the data availability statements below).
+The code in this package solves, simulates and calibrates the dynamic household models in the paper. It is written in Python, and the solution and simulation of the application model run in C++ that Python compiles with Microsoft Visual C++ on Windows or with g++ on Linux. No microdata are used. The application model is calibrated to 13 published statistics, which are typed directly into the code (see the data availability statements below).
 
 A single master notebook, `run_all.ipynb`, runs six notebooks in sequence. Together they generate all figures and tables in the paper and the Supplemental Material that come from computations: Figures 1–4, Tables 2–4 and 6–8, and Figure S1. Tables 1, 5 and S1 list parameter values that are inputs to the code, and Figure S2 is a stylized drawing made directly in LaTeX.
 
-The full run took about 28 hours on a 104-core server with 1.5 TB of RAM. The four notebooks for the application model need 630 GB of memory, so they cannot be run on a desktop computer. The two notebooks for the illustrative model (Figure 1 and Tables 2–3) and for Figure S1 run on an ordinary computer. See [Computational requirements](#computational-requirements).
+The full run took about 28 hours on a 104-core server with 1.5 TB of RAM. The four notebooks for the application model need 630 GB of memory, so they cannot be run on a desktop computer. The two notebooks for the illustrative model (Figure 1 and Tables 2–3) and for Figure S1 run on an ordinary computer. The package runs on Windows and on Linux. See [Computational requirements](#computational-requirements).
 
 ## Data Availability and Provenance Statements
 
@@ -73,33 +73,40 @@ The package contains no data files. It contains one intermediate file generated 
 
 The Python dependencies are installed from `pyproject.toml` with `uv.lock` and `.python-version`, from `requirements.txt` or from `environment.yml` (see the instructions to replicators). The output folders are part of the package.
 
-- **Operating system: Windows (64-bit).** The code was last run on Windows Server 2022 Datacenter (version 10.0.20348). Windows is required because EconModel compiles the C++ code by writing and running a Windows batch file that calls the Microsoft Visual C++ compiler, and it loads the result as a `.dll`.
-- **Microsoft Visual Studio Community 2022** (version 17.7.6, MSVC 14.37.32822) with the workload "Desktop development with C++". EconModel looks for `vcvarsall.bat` in `C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Auxiliary/Build/` and in the corresponding folders of Visual Studio 2019 Community and Visual Studio 18 Community. Install the Community edition in its default location. Other editions are not found automatically.
-- **NLopt 2.4.2**, 64-bit Windows DLL (Johnson 2014). It is included in `Application/cppfuncs/nlopt-2.4.2-dll64/`, together with the import library `libnlopt-0.lib`, which was generated with `lib /def:libnlopt-0.def /machine:x64`. The original archive is included as `Application/cppfuncs/nlopt-2.4.2-dll64.zip`.
+- **Operating system: Windows (64-bit) or Linux (64-bit).** The full run was done on Windows Server 2022 Datacenter (version 10.0.20348). On Linux, the package was tested on Ubuntu 24.04 with g++ 13.3 and a reduced-size version of the application model (smaller grids and fewer simulated households), with which the four notebooks in `Application/` ran from start to end. The application model compiles and links its C++ code through `Application/EconModelLocal/`, a copy of EconModel 0.17 with changes that add Linux support (see `Application/EconModelLocal/README.md`). On Windows, it works as EconModel 0.17.
+- **Windows: Microsoft Visual Studio Community 2022** (version 17.7.6, MSVC 14.37.32822) with the workload "Desktop development with C++". EconModel looks for `vcvarsall.bat` in `C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Auxiliary/Build/` and in the corresponding folders of Visual Studio 2019 Community and Visual Studio 18 Community. Install the Community edition in its default location. Other editions are not found automatically.
+- **Linux: g++ with OpenMP** (tested with g++ 13.3), and `curl`, `make`, `autoconf`, `automake` and `libtool` to build NLopt.
+- **NLopt 2.4.2** (Johnson 2014). On Windows, the 64-bit DLL is used. It is included in `Application/cppfuncs/nlopt-2.4.2-dll64/`, together with the import library `libnlopt-0.lib`, which was generated with `lib /def:libnlopt-0.def /machine:x64`. The original archive is included as `Application/cppfuncs/nlopt-2.4.2-dll64.zip`. On Linux, `Application/cppfuncs/build_nlopt_linux.sh` downloads the source of version 2.4.2 from GitHub (<https://github.com/stevengj/nlopt>), builds it (about one minute) and installs it into `Application/cppfuncs/nlopt-2.4.2-linux/`.
 - **Python 3.13.13** (CPython build distributed by uv), managed with **uv 0.11.8**. All Python packages are pinned in `uv.lock` (and in `requirements.txt` for pip). The main packages are:
-  - EconModel 0.17, installed from GitHub at commit `367f22048e49cad10cc54c3f09f5f313180cca6f` (<https://github.com/NumEconCopenhagen/EconModel>), so `git` must be installed
+  - EconModel 0.17, installed from GitHub at commit `367f22048e49cad10cc54c3f09f5f313180cca6f` (<https://github.com/NumEconCopenhagen/EconModel>), so `git` must be installed. It is used by the illustrative model and by consav. The application model uses the modified copy in `Application/EconModelLocal/`.
   - consav 0.12
   - numpy 2.4.4, numba 0.65.1, scipy 1.17.1, pandas 3.0.2
   - matplotlib 3.10.9, seaborn 0.13.2
   - papermill 2.7.0, ipykernel 7.2.0 (to execute the notebooks)
 
-**Compilation.** The C++ code is compiled automatically by `Application/01. Calibration.ipynb` (`do_compile = True`) through EconModel. The resulting compiler call, run from `Application/` after `call vcvarsall.bat x64`, is
+**Compilation.** The C++ code is compiled automatically by `Application/01. Calibration.ipynb` (`do_compile = True`) through `EconModelLocal`. On Windows, the resulting compiler call, run from `Application/` after `call vcvarsall.bat x64`, is
 
 ```bat
 cl /LD /EHsc /O2 /openmp cppfuncs/solve.cpp setup_omp.cpp cppfuncs/nlopt-2.4.2-dll64/libnlopt-0.lib
 ```
 
-It produces `Application/solve.dll`. `setup_omp.cpp` is a small file that EconModel writes and deletes on the fly. The files `par_struct.cpp`, `sol_struct.cpp` and `sim_struct.cpp` in `Application/cppfuncs/` are written automatically by EconModel from the Python model, and `solve.cpp` includes the remaining C++ files. A compiled `Application/solve.dll` is included, so notebooks 02–04 can also run without a compiler.
+It produces `Application/solve.dll`. `setup_omp.cpp` is a small file that EconModel writes and deletes on the fly. On Linux, the compiler call, run from `Application/`, is
+
+```bash
+g++ -O3 -fopenmp -shared -fPIC -std=c++17 cppfuncs/solve.cpp -o solve.so -I<nlopt>/include -L<nlopt>/lib -lnlopt -Wl,-rpath,<nlopt>/lib
+```
+
+where `<nlopt>` is the full path of `Application/cppfuncs/nlopt-2.4.2-linux`. It produces `Application/solve.so`. The files `par_struct.cpp`, `sol_struct.cpp` and `sim_struct.cpp` in `Application/cppfuncs/` are written automatically by EconModel from the Python model, and `solve.cpp` includes the remaining C++ files. A compiled `Application/solve.dll` is included, so notebooks 02–04 can also run without a compiler on Windows. On Linux, the C++ code is compiled the first time a notebook links to it if `solve.so` does not exist.
 
 ### Controlled Randomness
 
-- [x] Random seed is set at line 73 of program `Illustration/UnitaryModel.py` and at line 150 of program `Application/DynamicTimeAllocationModel.py`
+- [x] Random seed is set at line 73 of program `Illustration/UnitaryModel.py` and at line 151 of program `Application/DynamicTimeAllocationModel.py`
 - [ ] No Pseudo random generator is used in the analysis described here.
 
 All random numbers are drawn in Python with NumPy's global generator before the C++ code is called. The C++ code itself draws no random numbers, and its parallel loops write to separate array elements, so the number of OpenMP threads should only affect the run time.
 
 - Illustrative model: `Illustration/UnitaryModel.py`, line 73 (`par.seed = 9210`), used at line 147 (`np.random.seed(par.seed)`). In `Illustration/01. UnitaryHousehold.ipynb` (section "Accuracy measures"), Monte Carlo run `i_mc` sets `par.seed = i_mc`.
-- Application model: `Application/DynamicTimeAllocationModel.py`, line 150 (`par.seed = 9210`), used at line 647 (`np.random.seed(par.seed)`). Shocks are redrawn from this seed for every evaluation of the calibration objective. In `Application/03. Timings.ipynb`, Monte Carlo run `i_mc` sets `par.seed = i_mc`.
+- Application model: `Application/DynamicTimeAllocationModel.py`, line 151 (`par.seed = 9210`), used at line 657 (`np.random.seed(par.seed)`). Shocks are redrawn from this seed for every evaluation of the calibration objective. In `Application/03. Timings.ipynb`, Monte Carlo run `i_mc` sets `par.seed = i_mc`.
 
 ### Memory, Runtime, Storage Requirements
 
@@ -133,7 +140,7 @@ The run time refers to the server described below. The package itself takes abou
 
 The code was last run on a Dell PowerEdge R760 server with two Intel Xeon Platinum 8470 processors (2.0 GHz, 104 cores in total), 1.5 TB of RAM and Windows Server 2022 Datacenter. The C++ code runs in parallel with 64 OpenMP threads.
 
-The solution arrays of the application model are large. One baseline model takes about 87 GB of memory, and the dense "true" model in `03. Timings` takes about 610 GB. The memory use below is approximate and computed from the sizes of the allocated arrays.
+The memory requirements are the same on Linux. The solution arrays of the application model are large. One baseline model takes about 87 GB of memory, and the dense "true" model in `03. Timings` takes about 610 GB. The memory use below is approximate and computed from the sizes of the allocated arrays.
 
 | Notebook (in the order run by `run_all.ipynb`) | Wall-clock time, last run | Approx. peak memory |
 | --- | --- | --- |
@@ -154,6 +161,8 @@ The calibration in `01. Calibration` takes most of the time: each evaluation of 
 .venv\Scripts\python -m papermill "Appendix/Illustrate bargaining algo.ipynb" "Appendix/Illustrate bargaining algo.ipynb" --cwd Appendix
 ```
 
+On Linux, replace `.venv\Scripts\python` with `.venv/bin/python`.
+
 The four notebooks in `Application/` (Figures 2–4, Tables 4 and 6–8 and footnote 25) need 630 GB of memory and cannot be run on an ordinary computer.
 
 ## Description of programs/code
@@ -165,11 +174,12 @@ The four notebooks in `Application/` (Figures 2–4, Tables 4 and 6–8 and foot
   - `01. UnitaryHousehold.ipynb`: generates Figure 1 and Tables 2–3.
 - `Application/`: the quantitative household model in Section 4 of the paper.
   - `DynamicTimeAllocationModel.py`: model class (`HouseholdModelClass`). It sets parameters and grids, allocates memory, draws shocks, calls the C++ solver and simulator, and computes moments, the calibration objective and the accuracy measures.
-  - `cppfuncs/`: C++ code. `solve.cpp` holds the entry points (`solve`, `simulate`, `accuracy_measures`). `precompute.cpp` holds the intra-temporal precomputation and the iEGM interpolator, `single.cpp` and `couple.cpp` the problems of singles and couples (including the tax functions), and `bargaining.cpp` the limited commitment bargaining protocol. `simulate.cpp` simulates the model, and `index.cpp`, `tools.cpp`, `utils.cpp` and `logs.cpp` are helpers. `nlopt-2.4.2-dll64/` contains NLopt.
+  - `cppfuncs/`: C++ code. `solve.cpp` holds the entry points (`solve`, `simulate`, `accuracy_measures`). `precompute.cpp` holds the intra-temporal precomputation and the iEGM interpolator, `single.cpp` and `couple.cpp` the problems of singles and couples (including the tax functions), and `bargaining.cpp` the limited commitment bargaining protocol. `simulate.cpp` simulates the model, and `index.cpp`, `tools.cpp`, `utils.cpp` and `logs.cpp` are helpers. `nlopt-2.4.2-dll64/` contains NLopt for Windows, and `build_nlopt_linux.sh` builds NLopt on Linux.
   - `01. Calibration.ipynb`: calibrates the model, writes Tables 6 and 7, compiles the C++ code and saves `par_files/calibrated_par.pkl`.
   - `02. Comparisons.ipynb`: plots policy functions and simulations from iEGM, numerical EGM and VFI side by side. These are diagnostic figures that stay inside the notebook. No output from this notebook appears in the paper.
   - `03. Timings.ipynb`: solves the dense "true" model and computes timing and accuracy (Table 4 and footnote 25).
   - `04. Counterfactuals.ipynb`: shows the iEGM interpolator (Figure 2) and runs the productivity-shock simulations (Figures 3–4 and Table 8).
+  - `EconModelLocal/`: copy of EconModel 0.17 with Linux support, used by `DynamicTimeAllocationModel.py` to compile and link the C++ code. Its `README.md` lists the changes.
   - `figure_manager.py`, `plots.py`: plotting helpers.
   - `par_files/calibrated_par.pkl`: calibrated parameters, see the dataset list.
 - `Appendix/`: `Illustrate bargaining algo.ipynb` generates Figure S1 of the Supplemental Material. `figure_manager.py` is the same plotting helper as in `Application/`, with larger fonts.
@@ -178,13 +188,20 @@ The four notebooks in `Application/` (Figures 2–4, Tables 4 and 6–8 and foot
 
 ### License for Code
 
-The code, including the compiled library `Application/solve.dll`, is licensed under a MIT license. See LICENSE.txt for details. The README, the output files and all other files written by the authors (such as `Application/par_files/calibrated_par.pkl`) are licensed under CC BY 4.0, and the third-party library NLopt keeps its own license.
+The code, including the compiled library `Application/solve.dll`, is licensed under a MIT license. See LICENSE.txt for details. The README, the output files and all other files written by the authors (such as `Application/par_files/calibrated_par.pkl`) are licensed under CC BY 4.0, and the third-party library NLopt keeps its own license. `Application/EconModelLocal/` is a modified copy of EconModel, which is licensed under a MIT license by NumEconCopenhagen (see `Application/EconModelLocal/LICENSE`).
 
 ## Instructions to Replicators
 
-All paths are relative to the root of the package. Commands are for the Windows command prompt.
+All paths are relative to the root of the package. Commands are for the Windows command prompt, with the Linux versions where they differ.
 
-1. Install Visual Studio Community 2022 with the workload "Desktop development with C++" in its default location.
+1. Windows: install Visual Studio Community 2022 with the workload "Desktop development with C++" in its default location.
+
+   Linux: install g++, `make`, `autoconf`, `automake`, `libtool` and `curl` (on Ubuntu: `sudo apt install build-essential autoconf automake libtool curl`), and build NLopt from the root of the package:
+
+   ```bash
+   bash Application/cppfuncs/build_nlopt_linux.sh
+   ```
+
 2. Install `git` and `uv` (<https://docs.astral.sh/uv/getting-started/installation/>). `uv` is not needed if pip or conda is used instead (see step 3).
 3. Open a command prompt in the root of the package and set up the Python environment with uv:
 
@@ -204,6 +221,8 @@ All paths are relative to the root of the package. Commands are for the Windows 
      .venv\Scripts\python -m pip install -r requirements.txt
      ```
 
+     On Linux, use `python3.13 -m venv .venv` and `.venv/bin/python -m pip install -r requirements.txt`.
+
    - conda: run
 
      ```bat
@@ -221,15 +240,16 @@ All paths are relative to the root of the package. Commands are for the Windows 
    .venv\Scripts\python -m papermill run_all.ipynb run_all.ipynb
    ```
 
-   With conda, run `python -m papermill run_all.ipynb run_all.ipynb` in the activated `fastbargaining` environment instead. Alternatively, open `run_all.ipynb` in VS Code or JupyterLab, choose the `.venv` kernel (or the `fastbargaining` environment with conda) and run all cells.
+   On Linux, run `.venv/bin/python -m papermill run_all.ipynb run_all.ipynb`. With conda, run `python -m papermill run_all.ipynb run_all.ipynb` in the activated `fastbargaining` environment instead. Alternatively, open `run_all.ipynb` in VS Code or JupyterLab, choose the `.venv` kernel (or the `fastbargaining` environment with conda) and run all cells.
 6. `run_all.ipynb` prints the run time of each notebook. If a notebook fails, it prints `failed` followed by the error, and the original notebook is left unchanged. The outputs are written to `Illustration/output/`, `Application/output/` and `Appendix/output/`. The executed notebooks also contain all printed results.
 
 ### Details
 
-- Notebooks 02–04 can be run on their own (from their folder) with the included `calibrated_par.pkl` and `solve.dll`. If `01. Calibration` is run, it overwrites both files, and notebooks 02–04 must be run afterwards.
+- Notebooks 02–04 can be run on their own (from their folder) with the included `calibrated_par.pkl` and, on Windows, `solve.dll` (on Linux, `solve.so` is compiled when it does not exist). If `01. Calibration` is run, it overwrites both files, and notebooks 02–04 must be run afterwards.
 - The Nelder–Mead search in `01. Calibration` is capped at 500 evaluations of the objective function. The warning "Maximum number of function evaluations has been exceeded" is expected.
-- The timing columns of Tables 2–4 depend on the hardware and on other load on the machine. All other numbers are deterministic given the software versions above.
-- If the C++ code fails to link to NLopt, delete the folder `Application/cppfuncs/nlopt-2.4.2-dll64/` and set `do_reinstall_nlopt = True` in the first code cell of `01. Calibration.ipynb`. This unpacks the included archive `nlopt-2.4.2-dll64.zip` and regenerates `libnlopt-0.lib`.
+- The timing columns of Tables 2–4 depend on the hardware and on other load on the machine. All other numbers are deterministic given the software versions above and the machine.
+- A few accuracy measures in Tables 2–4 can differ in the third decimal across operating systems and hardware. In a replication of Tables 2–3 on macOS (Apple M3), three of the 40 accuracy values differed by 0.001. This likely stems from differences in floating-point arithmetic between operating systems, compilers and processors, which can change where the numerical optimizers and root finders stop.
+- On Windows, if the C++ code fails to link to NLopt, delete the folder `Application/cppfuncs/nlopt-2.4.2-dll64/` and set `do_reinstall_nlopt = True` in the first code cell of `01. Calibration.ipynb`. This unpacks the included archive `nlopt-2.4.2-dll64.zip` and regenerates `libnlopt-0.lib`.
 
 ## List of tables and programs
 
@@ -249,7 +269,7 @@ Tables 1, 5 and S1 report inputs to the code, and Figure S2 is a stylized LaTeX 
 | Table 3 | `Illustration/01. UnitaryHousehold.ipynb` | cell "# write to latex file" | `Illustration/output/MC_unitary_pre.tex` | Timings depend on hardware |
 | Figure 2 (a), (b) | `Application/04. Counterfactuals.ipynb` | section "Visualize precomputed consumption" | `Application/output/application_iEGM_interp_subplot_1.pdf`, `..._subplot_2.pdf` | |
 | Table 4 | `Application/03. Timings.ipynb` | cell "# write to latex file" | `Application/output/MC_limited.tex` | Timings depend on hardware |
-| Table 5 | `Application/DynamicTimeAllocationModel.py` | lines 47 (r), 48 (β), 60 (ρ), 74 (ζ), 75 (ω), 91 (δ), 103 (σ_ε) | n.a. | Parameter inputs |
+| Table 5 | `Application/DynamicTimeAllocationModel.py` | lines 48 (r), 49 (β), 61 (ρ), 75 (ζ), 76 (ω), 92 (δ), 104 (σ_ε) | n.a. | Parameter inputs |
 | Table 6 | `Application/01. Calibration.ipynb` | cell "# write calibration results to latex files" | `Application/output/calibration_fit.tex` | |
 | Table 7 | `Application/01. Calibration.ipynb` | cell "# write calibration results to latex files" | `Application/output/calibration_parameters.tex` | |
 | Figure 3 (a)–(d) | `Application/04. Counterfactuals.ipynb` | section "Shock to low types human capital" | `Application/output/shock_Klow_subplot_1.pdf` … `_subplot_4.pdf` | |
@@ -261,8 +281,8 @@ Tables 1, 5 and S1 report inputs to the code, and Figure S2 is a stylized LaTeX 
 
 **Numbers in the text.**
 
-- Speed and accuracy comparisons in the abstract, the introduction, Section 2.3 and the conclusion (e.g. "15–20 times faster", "6% of the time", "around 19% of household expected income", "4.6% of the time", "0.167 vs. 0.765 seconds") are computed from Tables 2 and 3.
-- The timings in Section 4.2.1, the introduction and the conclusion ("around 45 minutes", "40 minutes", "a couple of minutes", "about 20 times faster") are from Table 4.
+- Speed and accuracy comparisons in the abstract, the introduction, Section 2.3 and the conclusion (e.g. "15–20 times faster", "6% of the time", "around 19% of household expected income", "4.2% of the time", "around five times faster", "0.159 vs. 0.771 seconds") are computed from Tables 2 and 3.
+- The timings in Section 4.2.1, the introduction and the conclusion ("around 43 minutes", "38 minutes", "a couple of minutes", "about 24 times faster", "more than 20 times faster") are from Table 4.
 - Footnote 25 (couples bargain in 0.85% of the periods) is written to `Application/output/share_power_updated.txt` by `Application/03. Timings.ipynb` (section "Print the fraction of points where power is updated in the simulation").
 - The state space sizes in Section 4.2.1 (5,808,000 points) and footnote 24 (42,240,000 points) are products of the grid sizes: 4·4·11·11·10·10·30 and 4·4·11·15·20·20·40. The grid sizes are in `calibrated_par.pkl` and in the "true" model settings in `03. Timings.ipynb`.
 
